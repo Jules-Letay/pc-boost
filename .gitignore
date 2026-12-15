@@ -11,3 +11,6 @@ Capteurs/
 
 # Ancienne version gardee en local
 PCBoost_ancienne_version.ps1
+
+# Consignes locales (non publiées)
+CLAUDE.md
