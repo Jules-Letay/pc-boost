@@ -1,0 +1,654 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PC Boost" Width="1320" Height="860" MinWidth="1080" MinHeight="660"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}"
+        FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource Fg}">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Bg" Color="#0B0D11"/><SolidColorBrush x:Key="Panel" Color="#12161C"/>
+    <SolidColorBrush x:Key="Panel2" Color="#181D25"/><SolidColorBrush x:Key="Line" Color="#232A34"/>
+    <SolidColorBrush x:Key="Fg" Color="#E7EAEE"/><SolidColorBrush x:Key="Muted" Color="#8792A2"/>
+    <SolidColorBrush x:Key="Accent" Color="#FF7A1A"/><SolidColorBrush x:Key="AccentFg" Color="#0B0D11"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#26FF7A1A"/>
+    <SolidColorBrush x:Key="S1" Color="#3BA9FF"/><SolidColorBrush x:Key="S2" Color="#FF7A1A"/>
+    <SolidColorBrush x:Key="S3" Color="#2DD4BF"/><SolidColorBrush x:Key="S4" Color="#B07CFF"/>
+    <SolidColorBrush x:Key="Danger" Color="#FF4D4F"/><SolidColorBrush x:Key="Warning" Color="#FFB020"/><SolidColorBrush x:Key="Success" Color="#3DDC84"/>
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="16,14"/><Setter Property="Margin" Value="0,0,12,12"/>
+    </Style>
+    <Style x:Key="H1" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+    <Style x:Key="Lead" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,12,20"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    </Style>
+    <Style x:Key="Value" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/><Setter Property="FontSize" Value="24"/>
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+    <Style x:Key="Mono" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+    <Style x:Key="Sub" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="Body" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/><Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Bar" TargetType="ProgressBar">
+      <Setter Property="Height" Value="4"/><Setter Property="Margin" Value="0,10,0,0"/><Setter Property="Maximum" Value="100"/>
+      <Setter Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid>
+            <Border Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
+            <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Height" Value="40"/><Setter Property="Padding" Value="22,0"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
+            <Trigger Property="Tag" Value="run"><Setter TargetName="b" Property="Background" Value="{DynamicResource Danger}"/><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Danger}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Secondary" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="14,0"/><Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+            <Trigger Property="Tag" Value="sel"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Tab" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="38"/><Setter Property="Padding" Value="16,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid Background="Transparent">
+            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+            <Border Name="u" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Fg}"/></Trigger>
+            <Trigger Property="Tag" Value="sel"><Setter Property="Foreground" Value="{DynamicResource Fg}"/><Setter TargetName="u" Property="Visibility" Value="Visible"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Nav" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="40"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+            <Border Name="b" Background="Transparent"/>
+            <Border Name="bar" Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+            <ContentPresenter Margin="20,0,8,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/></Trigger>
+            <Trigger Property="Tag" Value="sel"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/><Setter TargetName="bar" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Chip" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="4"/><Setter Property="Padding" Value="10,4"/><Setter Property="Margin" Value="0,0,8,0"/>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Fg}"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Margin" Value="0,5,20,5"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Row" TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="8,5"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border Name="b" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Background="{DynamicResource Bg}">
+    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
+
+    <!-- ===== Barre du haut ===== -->
+    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+      <Grid Margin="20,0,16,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock FontSize="16" FontWeight="Bold"><Run Text="PC" Foreground="{DynamicResource Fg}"/><Run Text=" BOOST" Foreground="{DynamicResource Accent}"/></TextBlock>
+          <TextBlock Name="Model" Style="{StaticResource Sub}" Margin="0,1,0,0" FontSize="11"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="CPU " VerticalAlignment="Center"/><TextBlock Name="ChipCpu" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="CPU TEMP " VerticalAlignment="Center"/><TextBlock Name="ChipCpuT" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="GPU " VerticalAlignment="Center"/><TextBlock Name="ChipGpu" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="GPU TEMP " VerticalAlignment="Center"/><TextBlock Name="ChipGpuT" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="RAM " VerticalAlignment="Center"/><TextBlock Name="ChipRam" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+          <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="PUISSANCE " VerticalAlignment="Center"/><TextBlock Name="ChipPow" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Name="AdminBadge" Style="{StaticResource Chip}"><TextBlock Name="AdminTxt" Style="{StaticResource Label}" Text="MODE STANDARD"/></Border>
+          <Button Name="AdminBtn" Style="{StaticResource Secondary}" Margin="0" Content="Passer en administrateur"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===== Corps ===== -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <StackPanel Margin="0,16,0,0">
+          <TextBlock Style="{StaticResource Label}" Text="SURVEILLANCE" Margin="20,0,0,8"/>
+          <Button Name="NavDash" Style="{StaticResource Nav}" Content="Tableau de bord" Tag="sel"/>
+          <Button Name="NavMon" Style="{StaticResource Nav}" Content="Moniteur"/>
+          <Button Name="NavSensors" Style="{StaticResource Nav}" Content="Capteurs"/>
+          <TextBlock Style="{StaticResource Label}" Text="TESTS" Margin="20,16,0,8"/>
+          <Button Name="NavTests" Style="{StaticResource Nav}" Content="Tests et banc d'essai"/>
+          <TextBlock Style="{StaticResource Label}" Text="SYSTÈME" Margin="20,16,0,8"/>
+          <Button Name="NavOptim" Style="{StaticResource Nav}" Content="Optimisation"/>
+          <Button Name="NavProc" Style="{StaticResource Nav}" Content="Programmes"/>
+          <Button Name="NavSys" Style="{StaticResource Nav}" Content="Informations système"/>
+          <Button Name="NavSettings" Style="{StaticResource Nav}" Content="Paramètres"/>
+        </StackPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <!-- ===== Tableau de bord ===== -->
+        <ScrollViewer Name="PageDash" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="24,20,12,12">
+            <UniformGrid Columns="4">
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="PROCESSEUR · CHARGE"/>
+                <Grid Name="GaugeCpu" Height="130" Margin="0,8,0,0"/>
+                <TextBlock Name="GaugeCpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Name="GaugeTempLabel" Style="{StaticResource Label}" Text="TEMPÉRATURE"/>
+                <Grid Name="GaugeTemp" Height="130" Margin="0,8,0,0"/>
+                <TextBlock Name="GaugeTempSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="MÉMOIRE"/>
+                <Grid Name="GaugeRam" Height="130" Margin="0,8,0,0"/>
+                <TextBlock Name="GaugeRamSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="CARTE GRAPHIQUE · CHARGE"/>
+                <Grid Name="GaugeGpu" Height="130" Margin="0,8,0,0"/>
+                <TextBlock Name="GaugeGpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+              </StackPanel></Border>
+            </UniformGrid>
+            <UniformGrid Columns="2">
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="CHARGE (%) · 2 DERNIÈRES MINUTES"/><StackPanel Name="LegLoad" Orientation="Horizontal" Margin="0,8,0,0"/>
+                <Canvas Name="ChartLoad" Height="170" ClipToBounds="True" Margin="0,12,0,0"/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="TEMPÉRATURES (°C) · 2 DERNIÈRES MINUTES"/><StackPanel Name="LegTemp" Orientation="Horizontal" Margin="0,8,0,0"/>
+                <Canvas Name="ChartTemp" Height="170" ClipToBounds="True" Margin="0,12,0,0"/>
+              </StackPanel></Border>
+            </UniformGrid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="BATTERIE"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <TextBlock Name="BatBig" Style="{StaticResource Value}" Text="--"/>
+                  <TextBlock Name="BatState" Style="{StaticResource Sub}" VerticalAlignment="Bottom" Margin="10,0,0,4"/>
+                </StackPanel>
+                <ProgressBar Name="BatBar" Style="{StaticResource Bar}"/>
+                <TextBlock Name="BatLine1" Style="{StaticResource Sub}" Margin="0,10,0,0"/>
+                <TextBlock Name="BatLine2" Style="{StaticResource Sub}"/>
+                <Canvas Name="ChartPow" Height="60" ClipToBounds="True" Margin="0,10,0,0"/>
+              </StackPanel></Border>
+              <Border Grid.Column="1" Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="STOCKAGE"/>
+                <ItemsControl Name="DiskList" Margin="0,6,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,6,0,6">
+                        <Grid>
+                          <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}" FontWeight="SemiBold"/>
+                          <TextBlock Text="{Binding Right}" Foreground="{DynamicResource Muted}" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <ProgressBar Style="{StaticResource Bar}" Margin="0,6,0,0" Value="{Binding UsedPct, Mode=OneWay}" Foreground="{Binding Color}"/>
+                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel></Border>
+              <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="ALERTES ET RECOMMANDATIONS"/>
+                <TextBlock Name="Advice" Style="{StaticResource Body}" Margin="0,10,0,0" Text="Analyse en cours…"/>
+              </StackPanel></Border>
+            </Grid>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Moniteur ===== -->
+        <Grid Name="PageMon" Visibility="Collapsed" Margin="24,20,12,12">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="Moniteur"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Cocher les capteurs à suivre : chacun obtient son graphique en direct, avec minimum et maximum."/>
+          </StackPanel>
+          <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="270"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="12">
+              <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="MonPicker"/></ScrollViewer>
+            </Border>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+              <WrapPanel Name="MonCards"/>
+            </ScrollViewer>
+          </Grid>
+        </Grid>
+
+        <!-- ===== Capteurs ===== -->
+        <ScrollViewer Name="PageSensors" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Capteurs"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Valeur actuelle, minimum, maximum et moyenne de chaque capteur depuis l'ouverture de l'application ou la dernière réinitialisation."/>
+            <WrapPanel Margin="0,0,0,4">
+              <Button Name="BtnLog" Style="{StaticResource Secondary}" Content="Enregistrer dans un fichier CSV"/>
+              <Button Name="BtnReset" Style="{StaticResource Secondary}" Content="Réinitialiser min / max"/>
+              <Button Name="BtnOpenLogs" Style="{StaticResource Secondary}" Content="Ouvrir le dossier des journaux"/>
+            </WrapPanel>
+            <Border Style="{StaticResource Card}" Padding="16,10">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Label}" Text="CAPTEUR"/>
+                  <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="ACTUEL" HorizontalAlignment="Right"/>
+                  <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="MINIMUM" HorizontalAlignment="Right"/>
+                  <TextBlock Grid.Column="3" Style="{StaticResource Label}" Text="MAXIMUM" HorizontalAlignment="Right"/>
+                  <TextBlock Grid.Column="4" Style="{StaticResource Label}" Text="MOYENNE" HorizontalAlignment="Right"/>
+                </Grid>
+                <Border Height="1" Background="{DynamicResource Line}"/>
+                <ItemsControl Name="SensorList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="{Binding Pad}">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" Foreground="{Binding NameColor}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Cur}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Min}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Max}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                        <TextBlock Grid.Column="4" Text="{Binding Avg}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ORIGINE DES TEMPÉRATURES"/>
+              <TextBlock Name="TempNote" Style="{StaticResource Body}" Margin="0,8,0,0"/>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Tests ===== -->
+        <ScrollViewer Name="PageTests" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Tests et banc d'essai"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Vérifier la stabilité du matériel et mesurer ses performances. Les tests s'arrêtent seuls en cas de surchauffe, de batterie faible ou d'erreur."/>
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Margin="0,0,12,16">
+              <StackPanel Orientation="Horizontal">
+                <Button Name="TabStab" Style="{StaticResource Tab}" Content="Stabilité du processeur" Tag="sel"/>
+                <Button Name="TabMem" Style="{StaticResource Tab}" Content="Mémoire"/>
+                <Button Name="TabDisk" Style="{StaticResource Tab}" Content="Vitesse du disque"/>
+                <Button Name="TabBench" Style="{StaticResource Tab}" Content="Score du processeur"/>
+              </StackPanel>
+            </Border>
+
+            <!-- Stabilite -->
+            <StackPanel Name="PanStab">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="DURÉE" Margin="0,0,0,8"/>
+                    <WrapPanel Name="DurPanel">
+                      <Button Style="{StaticResource Secondary}" Content="1 min" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="5 min"/>
+                      <Button Style="{StaticResource Secondary}" Content="10 min"/><Button Style="{StaticResource Secondary}" Content="30 min"/><Button Style="{StaticResource Secondary}" Content="60 min"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="ARRÊT AUTOMATIQUE AU-DELÀ DE" Margin="0,8,0,8"/>
+                    <WrapPanel Name="TempPanel">
+                      <Button Style="{StaticResource Secondary}" Content="85 °C"/><Button Style="{StaticResource Secondary}" Content="90 °C" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="95 °C"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="CHARGE" Margin="0,8,0,8"/>
+                    <WrapPanel Name="LoadPanel">
+                      <Button Name="LoadAll" Style="{StaticResource Secondary}" Content="Tous les cœurs" Tag="sel"/>
+                      <Button Name="LoadHalf" Style="{StaticResource Secondary}" Content="La moitié"/>
+                      <Button Name="LoadOne" Style="{StaticResource Secondary}" Content="Un seul cœur"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <Button Name="BtnStress" Style="{StaticResource Primary}" Content="DÉMARRER LE TEST"/>
+                    <TextBlock Name="StressStatus" Style="{StaticResource Sub}" Text="Aucun test en cours." Margin="0,12,0,0"/>
+                    <ProgressBar Name="StressBar" Style="{StaticResource Bar}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <Grid><TextBlock Style="{StaticResource Label}" Text="CHARGE DU PROCESSEUR"/><TextBlock Name="GvTCpu" Style="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
+                  <Canvas Name="GTCpu" Height="130" ClipToBounds="True" Margin="0,12,0,0"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <Grid><TextBlock Style="{StaticResource Label}" Text="FRÉQUENCE"/><TextBlock Name="GvTFreq" Style="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
+                  <Canvas Name="GTFreq" Height="130" ClipToBounds="True" Margin="0,12,0,0"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <Grid><TextBlock Name="GlTTemp" Style="{StaticResource Label}" Text="TEMPÉRATURE"/><TextBlock Name="GvTTemp" Style="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
+                  <Canvas Name="GTTemp" Height="130" ClipToBounds="True" Margin="0,12,0,0"/>
+                </StackPanel></Border>
+              </UniformGrid>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="RÉSULTAT"/>
+                <TextBlock Name="TestResult" Style="{StaticResource Body}" Margin="0,8,0,0" Text="Les résultats du dernier test s'afficheront ici."/>
+              </StackPanel></Border>
+            </StackPanel>
+
+            <!-- Memoire -->
+            <StackPanel Name="PanMem" Visibility="Collapsed">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,16,12" Text="Écrit des motifs dans la mémoire puis vérifie chaque valeur. Une erreur signale une barrette défectueuse. Les autres programmes peuvent ralentir pendant le test."/>
+                    <TextBlock Style="{StaticResource Label}" Text="QUANTITÉ TESTÉE" Margin="0,0,0,8"/>
+                    <WrapPanel Name="MemSizePanel">
+                      <Button Style="{StaticResource Secondary}" Content="256 Mo"/><Button Style="{StaticResource Secondary}" Content="512 Mo" Tag="sel"/>
+                      <Button Style="{StaticResource Secondary}" Content="1024 Mo"/><Button Style="{StaticResource Secondary}" Content="2048 Mo"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="DURÉE" Margin="0,8,0,8"/>
+                    <WrapPanel Name="MemDurPanel">
+                      <Button Style="{StaticResource Secondary}" Content="1 min" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="5 min"/><Button Style="{StaticResource Secondary}" Content="15 min"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <Button Name="BtnMem" Style="{StaticResource Primary}" Content="DÉMARRER LE TEST"/>
+                    <TextBlock Name="MemStatus" Style="{StaticResource Sub}" Text="Aucun test en cours." Margin="0,12,0,0"/>
+                    <ProgressBar Name="MemBar" Style="{StaticResource Bar}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="PASSES VÉRIFIÉES"/><TextBlock Name="MemPasses" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="ERREURS"/><TextBlock Name="MemErrors" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="DÉBIT"/><TextBlock Name="MemSpeed" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+              </UniformGrid>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="RÉSULTAT"/>
+                <TextBlock Name="MemResult" Style="{StaticResource Body}" Margin="0,8,0,0" Text="Les résultats du dernier test s'afficheront ici."/>
+              </StackPanel></Border>
+            </StackPanel>
+
+            <!-- Disque -->
+            <StackPanel Name="PanDisk" Visibility="Collapsed">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,16,12" Text="Mesure la vitesse réelle du disque, sans le cache de Windows : écriture et lecture en continu, puis lecture de petits blocs au hasard. Un fichier temporaire est créé puis supprimé automatiquement."/>
+                    <TextBlock Style="{StaticResource Label}" Text="DISQUE" Margin="0,0,0,8"/>
+                    <WrapPanel Name="DiskDrivePanel"/>
+                    <TextBlock Style="{StaticResource Label}" Text="TAILLE DU FICHIER DE TEST" Margin="0,8,0,8"/>
+                    <WrapPanel Name="DiskSizePanel">
+                      <Button Style="{StaticResource Secondary}" Content="256 Mo"/><Button Style="{StaticResource Secondary}" Content="1024 Mo" Tag="sel"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <Button Name="BtnDisk" Style="{StaticResource Primary}" Content="DÉMARRER LE TEST"/>
+                    <TextBlock Name="DiskStatus" Style="{StaticResource Sub}" Text="Aucun test en cours." Margin="0,12,0,0"/>
+                    <ProgressBar Name="DiskBar" Style="{StaticResource Bar}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="ÉCRITURE CONTINUE"/><TextBlock Name="DkW" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="LECTURE CONTINUE"/><TextBlock Name="DkR" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="LECTURE ALÉATOIRE 4 KO"/><TextBlock Name="DkI" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/><TextBlock Name="DkI2" Style="{StaticResource Sub}"/></StackPanel></Border>
+              </UniformGrid>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="RÉSULTAT"/>
+                <TextBlock Name="DiskResult" Style="{StaticResource Body}" Margin="0,8,0,0" Text="Les résultats du dernier test s'afficheront ici."/>
+              </StackPanel></Border>
+            </StackPanel>
+
+            <!-- Score -->
+            <StackPanel Name="PanBench" Visibility="Collapsed">
+              <Border Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Body}" Margin="0,0,16,0" Text="Mesure la puissance de calcul du processeur sur un cœur (8 s), puis sur tous les cœurs (10 s). Le score permet de comparer avant et après une optimisation, sur secteur ou sur batterie. Fermer les autres programmes pour un résultat fiable."/>
+                  <StackPanel Grid.Column="1">
+                    <Button Name="BtnBench" Style="{StaticResource Primary}" Content="LANCER LA MESURE"/>
+                    <TextBlock Name="BenchStatus" Style="{StaticResource Sub}" Text="Aucune mesure en cours." Margin="0,12,0,0"/>
+                    <ProgressBar Name="BenchBar" Style="{StaticResource Bar}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="SCORE UN CŒUR"/><TextBlock Name="BenchSingle" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="SCORE TOUS LES CŒURS"/><TextBlock Name="BenchMulti" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Label}" Text="GAIN MULTICŒUR"/><TextBlock Name="BenchRatio" Style="{StaticResource Value}" Text="--" Margin="0,8,0,0"/></StackPanel></Border>
+              </UniformGrid>
+            </StackPanel>
+
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <Grid><TextBlock Style="{StaticResource Label}" Text="HISTORIQUE DES TESTS"/><Button Name="BtnClearHist" Style="{StaticResource Secondary}" Margin="0,-8,0,0" Height="30" HorizontalAlignment="Right" Content="Effacer l'historique"/></Grid>
+              <ItemsControl Name="HistList" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,4">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Date}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Test}" Foreground="{DynamicResource Fg}" FontWeight="SemiBold"/>
+                      <TextBlock Grid.Column="2" Text="{Binding Result}" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Optimisation ===== -->
+        <ScrollViewer Name="PageOptim" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Optimisation"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Actions réversibles et sans risque pour alléger le système."/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
+              <StackPanel>
+                <Border Style="{StaticResource Card}"><Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="OPTIMISATION RAPIDE"/>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,8,16,0" Text="Supprime les fichiers temporaires, allège la mémoire des programmes, vide le cache DNS et active le mode d'alimentation Performance."/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Name="BtnBoost" Style="{StaticResource Primary}" Content="OPTIMISER" VerticalAlignment="Center"/>
+                </Grid></Border>
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <TextBlock Style="{StaticResource Label}" Text="ACTIONS SÉPARÉES" Margin="0,0,0,12"/>
+                  <WrapPanel>
+                    <Button Name="BtnTemp" Style="{StaticResource Secondary}" Content="Supprimer les fichiers temporaires"/>
+                    <Button Name="BtnRam" Style="{StaticResource Secondary}" Content="Alléger la mémoire"/>
+                    <Button Name="BtnDns" Style="{StaticResource Secondary}" Content="Vider le cache DNS"/>
+                    <Button Name="BtnBin" Style="{StaticResource Secondary}" Content="Vider la corbeille"/>
+                    <Button Name="BtnStartup" Style="{StaticResource Secondary}" Content="Applications au démarrage"/>
+                    <Button Name="BtnCleanmgr" Style="{StaticResource Secondary}" Content="Nettoyage de disque Windows"/>
+                  </WrapPanel>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <TextBlock Style="{StaticResource Label}" Text="MODE D'ALIMENTATION" Margin="0,0,0,12"/>
+                  <WrapPanel Name="PlanPanel"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel>
+                  <TextBlock Style="{StaticResource Label}" Text="ÉCONOMISEUR DE MÉMOIRE"/>
+                  <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" Text="Case cochée : l'application ne tourne plus en arrière-plan. Elle reste installée et s'ouvre normalement à la demande. Décocher pour rétablir."/>
+                  <CheckBox Name="ChkPhone" Content="Lien avec le téléphone et appareils mobiles (désactive aussi les notifications et SMS du téléphone sur le PC)"/>
+                  <WrapPanel Name="BgAppsPanel" Margin="0,4,0,8"/>
+                  <WrapPanel>
+                    <Button Name="BtnAllBg" Style="{StaticResource Secondary}" Content="Tout cocher (sauf téléphone)"/>
+                    <Button Name="BtnNoBg" Style="{StaticResource Secondary}" Content="Tout rétablir"/>
+                  </WrapPanel>
+                </StackPanel></Border>
+              </StackPanel>
+              <Border Grid.Column="1" Style="{StaticResource Card}" VerticalAlignment="Top"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="JOURNAL" Margin="0,0,0,8"/>
+                <TextBox Name="LogBox" Height="460" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" BorderThickness="0" Padding="10" FontFamily="{StaticResource MonoFont}" FontSize="12"/>
+              </StackPanel></Border>
+            </Grid>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Programmes ===== -->
+        <ScrollViewer Name="PageProc" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Programmes"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Programmes qui utilisent le plus le processeur et la mémoire, regroupés par nom. Les processus essentiels de Windows ne peuvent pas être fermés ici."/>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <Grid Margin="8,0,8,8">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Label}" Text="PROGRAMME"/>
+                <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="PROCESSEUR" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="MÉMOIRE" HorizontalAlignment="Right"/>
+              </Grid>
+              <ListBox Name="ProcList" Height="470" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Row}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Grid.Column="1" Text="{Binding CpuTxt}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource S1}" HorizontalAlignment="Right"/>
+                      <TextBlock Grid.Column="2" Text="{Binding RamTxt}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource S4}" HorizontalAlignment="Right"/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <Button Name="KillBtn" Style="{StaticResource Secondary}" Content="Fermer le programme sélectionné" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Informations systeme ===== -->
+        <ScrollViewer Name="PageSys" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Informations système"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Composants installés et état du matériel."/>
+            <Button Name="BtnCopy" Style="{StaticResource Secondary}" Content="Copier le rapport" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+            <Border Style="{StaticResource Card}">
+              <ItemsControl Name="SysList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="{Binding Pad}">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding K}" FontWeight="{Binding Weight}" Foreground="{Binding KColor}"/>
+                      <TextBlock Grid.Column="1" Text="{Binding V}" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Parametres ===== -->
+        <ScrollViewer Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource H1}" Text="Paramètres"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Les réglages sont enregistrés automatiquement."/>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="THÈME" Margin="0,0,0,10"/>
+              <WrapPanel Name="ThemePanel">
+                <Button Style="{StaticResource Secondary}" Content="Sombre" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="Clair"/><Button Style="{StaticResource Secondary}" Content="Comme Windows"/>
+              </WrapPanel>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ALERTE DE TEMPÉRATURE" Margin="0,0,0,4"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="La barre d'état passe en rouge et une alerte s'affiche au-delà de ce seuil, même sans test en cours."/>
+              <WrapPanel Name="AlertTempPanel">
+                <Button Style="{StaticResource Secondary}" Content="75 °C"/><Button Style="{StaticResource Secondary}" Content="80 °C"/><Button Style="{StaticResource Secondary}" Content="85 °C" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="90 °C"/>
+              </WrapPanel>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ALERTE DE MÉMOIRE" Margin="0,0,0,10"/>
+              <WrapPanel Name="AlertRamPanel">
+                <Button Style="{StaticResource Secondary}" Content="85 %"/><Button Style="{StaticResource Secondary}" Content="90 %" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="95 %"/>
+              </WrapPanel>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="FENÊTRE" Margin="0,0,0,6"/>
+              <CheckBox Name="ChkTopmost" Content="Toujours au premier plan"/>
+              <Button Name="BtnOpenApp" Style="{StaticResource Secondary}" Content="Ouvrir le dossier de l'application" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- ===== Barre d'etat ===== -->
+    <Border Name="StatusBar" Grid.Row="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+      <Grid Margin="16,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Name="StUptime" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Muted}"/>
+          <TextBlock Name="StTest" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Accent}" Margin="20,0,0,0"/>
+          <TextBlock Name="StLog" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource S1}" Margin="20,0,0,0"/>
+          <TextBlock Name="StAlert" Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Margin="20,0,0,0"/>
+        </StackPanel>
+        <TextBlock Name="StClock" Style="{StaticResource Mono}" FontSize="11" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,13 @@
+# Fichiers generes
+dist/
+obj/
+
+# Donnees personnelles de l'application
+parametres.json
+Journaux/
+
+# LibreHardwareMonitor (a telecharger separement, voir README)
+Capteurs/
+
+# Ancienne version gardee en local
+PCBoost_ancienne_version.ps1
