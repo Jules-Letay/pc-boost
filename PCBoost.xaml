@@ -208,28 +208,54 @@
         <!-- ===== Tableau de bord ===== -->
         <ScrollViewer Name="PageDash" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="24,20,12,12">
-            <UniformGrid Columns="4">
+            <!-- Processeur et carte graphique : chacun sa carte avec charge + temperature, a egalite -->
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
               <Border Style="{StaticResource Card}"><StackPanel>
-                <TextBlock Style="{StaticResource Label}" Text="PROCESSEUR · CHARGE"/>
-                <Grid Name="GaugeCpu" Height="130" Margin="0,8,0,0"/>
-                <TextBlock Name="GaugeCpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Label}" Text="PROCESSEUR"/>
+                  <TextBlock Name="CpuTitle" Grid.Column="1" Style="{StaticResource Sub}" Margin="12,0,0,0" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                </Grid>
+                <UniformGrid Columns="2" Margin="0,10,0,0">
+                  <StackPanel>
+                    <Viewbox MaxHeight="130" StretchDirection="DownOnly"><Grid Name="GaugeCpu" Width="180" Height="130"/></Viewbox>
+                    <TextBlock Style="{StaticResource Label}" Text="CHARGE" HorizontalAlignment="Center"/>
+                    <TextBlock Name="GaugeCpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel>
+                    <Viewbox MaxHeight="130" StretchDirection="DownOnly"><Grid Name="GaugeTemp" Width="180" Height="130"/></Viewbox>
+                    <TextBlock Name="GaugeTempLabel" Style="{StaticResource Label}" Text="TEMPÉRATURE" HorizontalAlignment="Center"/>
+                    <TextBlock Name="GaugeTempSub" Style="{StaticResource Sub}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                  </StackPanel>
+                </UniformGrid>
               </StackPanel></Border>
-              <Border Style="{StaticResource Card}"><StackPanel>
-                <TextBlock Name="GaugeTempLabel" Style="{StaticResource Label}" Text="TEMPÉRATURE"/>
-                <Grid Name="GaugeTemp" Height="130" Margin="0,8,0,0"/>
-                <TextBlock Name="GaugeTempSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+              <Border Grid.Column="1" Style="{StaticResource Card}"><StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Label}" Text="CARTE GRAPHIQUE"/>
+                  <TextBlock Name="GpuTitle" Grid.Column="1" Style="{StaticResource Sub}" Margin="12,0,0,0" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                </Grid>
+                <UniformGrid Columns="2" Margin="0,10,0,0">
+                  <StackPanel>
+                    <Viewbox MaxHeight="130" StretchDirection="DownOnly"><Grid Name="GaugeGpu" Width="180" Height="130"/></Viewbox>
+                    <TextBlock Style="{StaticResource Label}" Text="CHARGE" HorizontalAlignment="Center"/>
+                    <TextBlock Name="GaugeGpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel>
+                    <Viewbox MaxHeight="130" StretchDirection="DownOnly"><Grid Name="GaugeGpuTemp" Width="180" Height="130"/></Viewbox>
+                    <TextBlock Style="{StaticResource Label}" Text="TEMPÉRATURE" HorizontalAlignment="Center"/>
+                    <TextBlock Name="GaugeGpuTempSub" Style="{StaticResource Sub}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                  </StackPanel>
+                </UniformGrid>
               </StackPanel></Border>
-              <Border Style="{StaticResource Card}"><StackPanel>
+              <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel>
                 <TextBlock Style="{StaticResource Label}" Text="MÉMOIRE"/>
-                <Grid Name="GaugeRam" Height="130" Margin="0,8,0,0"/>
+                <Viewbox MaxHeight="130" StretchDirection="DownOnly" Margin="0,10,0,0"><Grid Name="GaugeRam" Width="180" Height="130"/></Viewbox>
+                <TextBlock Style="{StaticResource Label}" Text="UTILISÉE" HorizontalAlignment="Center"/>
                 <TextBlock Name="GaugeRamSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
               </StackPanel></Border>
-              <Border Style="{StaticResource Card}"><StackPanel>
-                <TextBlock Style="{StaticResource Label}" Text="CARTE GRAPHIQUE · CHARGE"/>
-                <Grid Name="GaugeGpu" Height="130" Margin="0,8,0,0"/>
-                <TextBlock Name="GaugeGpuSub" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
-              </StackPanel></Border>
-            </UniformGrid>
+            </Grid>
             <UniformGrid Columns="2">
               <Border Style="{StaticResource Card}"><StackPanel>
                 <TextBlock Style="{StaticResource Label}" Text="CHARGE (%) · 2 DERNIÈRES MINUTES"/><StackPanel Name="LegLoad" Orientation="Horizontal" Margin="0,8,0,0"/>

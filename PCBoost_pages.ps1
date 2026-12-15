@@ -68,7 +68,7 @@ function Stop-Stress([string]$reason) {
     $lines += ("Durée : {0} min {1:D2} s · {2:N0} calculs vérifiés sur {3} threads" -f [int][math]::Floor($dur.TotalMinutes), $dur.Seconds, $loops, $t.Threads)
     if ($errs -gt 0) { $lines += "Erreurs de calcul : $errs. Le processeur est instable (surchauffe ou réglage anormal). Vérifier son refroidissement." }
     else { $lines += 'Erreurs de calcul : aucune. Le processeur est stable.' }
-    if ($t.TempMax -gt 0) { $lines += ("Température maximale ({0}) : {1:N0} °C" -f $t.TempLabel, $t.TempMax) }
+    if ($t.TempMax -gt 0) { $lines += ("Température maximale ({0}) : {1:N1} °C" -f $t.TempLabel, $t.TempMax) }
     if ($f1 -gt 0 -and $f2 -gt 0) {
         $lines += ("Fréquence moyenne : {0:N0} MHz au début, {1:N0} MHz à la fin" -f $f1, $f2)
         if ($f2 -lt $f1 * 0.85 -and $dur.TotalSeconds -ge 60) { $lines += 'La fréquence a baissé pendant le test : le processeur ralentit pour limiter sa chaleur ou sa consommation. Nettoyer les aérations peut aider.' }
@@ -76,7 +76,7 @@ function Stop-Stress([string]$reason) {
     $ui.TestResult.Text = $lines -join "`n"
     $ui.StressStatus.Text = "Terminé : $reason"
     $sum = "{0} · {1} min {2:D2} s · {3}" -f $(if ($errs -gt 0) { "$errs erreur(s)" } else { 'stable' }), [int][math]::Floor($dur.TotalMinutes), $dur.Seconds, $reason
-    if ($t.TempMax -gt 0) { $sum += (" · max {0:N0} °C" -f $t.TempMax) }
+    if ($t.TempMax -gt 0) { $sum += (" · max {0:N1} °C" -f $t.TempMax) }
     Add-History 'Stabilité du processeur' $sum
     Log-UI "Test de stabilité terminé : $reason"
 }
@@ -219,7 +219,7 @@ function Update-Bench {
 function Update-Tests($f) {
     Push-Chart $CTCpu 'v' $f.CpuPct; $ui.GvTCpu.Text = "{0:N0} %" -f $f.CpuPct
     Push-Chart $CTFreq 'v' $f.CpuMHz; $ui.GvTFreq.Text = "{0:N0} MHz" -f $f.CpuMHz
-    Push-Chart $CTTemp 'v' $script:refT; $ui.GlTTemp.Text = "TEMPÉRATURE · $($script:refLabel.ToUpper())"; if ($null -ne $script:refT) { $ui.GvTTemp.Text = "{0:N0} °C" -f $script:refT }
+    Push-Chart $CTTemp 'v' $script:refT; $ui.GlTTemp.Text = "TEMPÉRATURE · $($script:refLabel.ToUpper())"; if ($null -ne $script:refT) { $ui.GvTTemp.Text = "{0:N1} °C" -f $script:refT }
     $t = $script:test
     if ($t) {
         $el = ([DateTime]::Now - $t.Start).TotalSeconds; $total = $t.Minutes * 60
@@ -230,7 +230,7 @@ function Update-Tests($f) {
         if ($el -ge $total - 30) { $t.FreqLast.Add($f.CpuMHz) }
         $temp = $script:refT
         if ($null -ne $temp -and $temp -gt $t.TempMax) { $t.TempMax = $temp; $t.TempLabel = $script:refLabel }
-        if ($null -ne $temp -and $temp -ge $t.Limit) { Stop-Stress ("arrêt de sécurité, {0:N0} °C atteints (seuil {1} °C)" -f $temp, $t.Limit) }
+        if ($null -ne $temp -and $temp -ge $t.Limit) { Stop-Stress ("arrêt de sécurité, {0:N1} °C atteints (seuil {1} °C)" -f $temp, $t.Limit) }
         elseif ($f.HasBat -and -not $f.BatOnline -and $f.BatPct -le 15) { Stop-Stress 'arrêt de sécurité, batterie faible' }
         elseif ([PcbStress]::Errors -gt 0) { Stop-Stress 'arrêt, erreur de calcul détectée' }
         elseif ($el -ge $total) { Stop-Stress 'durée atteinte' }
@@ -495,7 +495,8 @@ function Update-SlowPages($f, $sl, $s, $lhm, $refT) {
 
     $adv = @()
     $ramPct = ($f.RamTotal - $f.RamFree) / $f.RamTotal * 100
-    if ($null -ne $refT -and $refT -ge $Settings.AlertTemp) { $adv += ("Température élevée ({0:N0} °C). Vérifier que les aérations ne sont pas obstruées et que le PC repose sur une surface dure." -f $refT) }
+    if ($null -ne $script:cpuT -and $script:cpuT -ge $Settings.AlertTemp) { $adv += ("Processeur très chaud ({0:N1} °C). Vérifier que les aérations ne sont pas obstruées et que le PC repose sur une surface dure." -f $script:cpuT) }
+    if ($null -ne $script:gpuT -and $script:gpuT -ge $Settings.AlertTemp) { $adv += ("Carte graphique très chaude ({0:N1} °C). Vérifier la ventilation du boîtier ou baisser les réglages graphiques du jeu." -f $script:gpuT) }
     if ($ramPct -ge 85) { $adv += 'La mémoire est presque pleine. Fermer des programmes ou utiliser l''économiseur de mémoire (page Optimisation).' }
     if ($sl.Uptime.TotalDays -ge 3) { $adv += ("Le PC est allumé depuis {0} jours. Un redémarrage le rendra plus fluide." -f [int]$sl.Uptime.TotalDays) }
     $c = $sl.Disks | Where-Object { $_.Letter -eq 'C:' }

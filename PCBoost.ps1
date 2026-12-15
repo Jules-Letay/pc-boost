@@ -19,7 +19,7 @@ if ($dejaOuvert) {
     try { [void](New-Object -ComObject WScript.Shell).AppActivate('PC Boost') } catch { }
     exit
 }
-$AppVersion = '4.1.0'
+$AppVersion = '4.2.0'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }
@@ -122,7 +122,7 @@ foreach ($nav in $Pages.Keys) {
 # ---------------------------------------------------------------- Graphiques et jauges du tableau de bord
 $CLoad = New-Chart $ui.ChartLoad @(@{ Key = 'cpu'; Name = 'Processeur'; Brush = 'S1'; Unit = ' %' }, @{ Key = 'gpu'; Name = 'Graphique'; Brush = 'S3'; Unit = ' %' }, @{ Key = 'ram'; Name = 'Mémoire'; Brush = 'S4'; Unit = ' %' }) 0 100 $false
 Add-Legend $ui.LegLoad $CLoad
-$CTemp = New-Chart $ui.ChartTemp @(@{ Key = 'cpu'; Name = 'Processeur'; Brush = 'S2'; Unit = ' °C' }, @{ Key = 'gpu'; Name = 'Puce graphique'; Brush = 'S1'; Unit = ' °C' }) 30 100 $false
+$CTemp = New-Chart $ui.ChartTemp @(@{ Key = 'cpu'; Name = 'Processeur'; Brush = 'S2'; Unit = ' °C'; Dec = 1 }, @{ Key = 'gpu'; Name = 'Carte graphique'; Brush = 'S1'; Unit = ' °C'; Dec = 1 }) 30 100 $false
 Add-Legend $ui.LegTemp $CTemp
 $CPow = New-Chart $ui.ChartPow @(@{ Key = 'p'; Name = 'W'; Brush = 'Accent'; Unit = ' W' }) 0 15 $true
 $CTCpu = New-Chart $ui.GTCpu @(@{ Key = 'v'; Name = ''; Brush = 'S1'; Unit = '' }) 0 100 $false
@@ -144,7 +144,7 @@ function Update-FanCard($lhm, $lhmOk, $cpuP, $gpus, $sysPow) {
     elseif (-not $rows.Count) { 'Aucun ventilateur ni capteur de puissance détecté sur ce PC.' }
     elseif ($null -ne $sysPow) { "Total mesuré : {0:N0} W" -f $sysPow } else { '' }
 }
-$GCpu = New-Gauge $ui.GaugeCpu; $GTemp = New-Gauge $ui.GaugeTemp; $GRam = New-Gauge $ui.GaugeRam; $GGpu = New-Gauge $ui.GaugeGpu
+$GCpu = New-Gauge $ui.GaugeCpu; $GTemp = New-Gauge $ui.GaugeTemp; $GRam = New-Gauge $ui.GaugeRam; $GGpu = New-Gauge $ui.GaugeGpu; $GGpuT = New-Gauge $ui.GaugeGpuTemp
 
 # ---------------------------------------------------------------- Capteurs (min / max / moyenne / historique)
 $Sensors = [ordered]@{}
@@ -285,7 +285,7 @@ function Update-UI {
     if ($null -ne $cpuP) { $sysPow = $cpuP }
     foreach ($g in $lhmGpus) { if ($null -ne $g.Power) { $sysPow = [double]$sysPow + $g.Power } }
     if ($null -ne $cpuT) { $refT = $cpuT; $refLabel = 'processeur' } else { $refT = $gpuT; $refLabel = 'puce graphique' }
-    $script:refT = $refT; $script:refLabel = $refLabel
+    $script:refT = $refT; $script:refLabel = $refLabel; $script:cpuT = $cpuT; $script:gpuT = $gpuT
 
     if ($newFast) {
         $script:lastFast = $f.Seq
@@ -294,9 +294,9 @@ function Update-UI {
 
         # Barre du haut
         $ui.ChipCpu.Text = "{0,3:N0} %" -f $f.CpuPct
-        $ui.ChipCpuT.Text = $(if ($null -ne $cpuT) { "{0:N0} °C" -f $cpuT } else { 'N/D' })
+        $ui.ChipCpuT.Text = $(if ($null -ne $cpuT) { "{0:N1} °C" -f $cpuT } else { 'N/D' })
         $ui.ChipGpu.Text = "{0,3:N0} %" -f $f.GpuPct
-        $ui.ChipGpuT.Text = $(if ($null -ne $gpuT) { "{0:N0} °C" -f $gpuT } else { 'N/D' })
+        $ui.ChipGpuT.Text = $(if ($null -ne $gpuT) { "{0:N1} °C" -f $gpuT } else { 'N/D' })
         $ui.ChipRam.Text = "{0:N0} %" -f $ramPct
         $ui.ChipPow.Text = $(if ($null -ne $pow) { "{0:N1} W" -f $pow } elseif ($null -ne $sysPow) { "{0:N1} W" -f $sysPow } elseif ($f.HasBat) { 'secteur' } else { 'N/D' })
         $ui.ChipCpuT.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, (Level-Key $cpuT 80 90 'Fg'))
@@ -305,13 +305,32 @@ function Update-UI {
         # Jauges
         Set-Gauge $GCpu $f.CpuPct 100 ("{0:N0}" -f $f.CpuPct) '%' (Level-Key $f.CpuPct 85 95 'S1')
         $ui.GaugeCpuSub.Text = "{0:N0} MHz · {1} threads" -f $f.CpuMHz, [Environment]::ProcessorCount
-        if ($null -ne $refT) { Set-Gauge $GTemp $refT 105 ("{0:N0}" -f $refT) '°C' (Level-Key $refT 80 90 'S2') } else { Set-Gauge $GTemp $null 105 'N/D' '' 'S2' }
-        $ui.GaugeTempLabel.Text = "TEMPÉRATURE · $($refLabel.ToUpper())"
-        $ui.GaugeTempSub.Text = $(if ($null -ne $cpuT -and $null -ne $gpuT) { "Puce graphique {0:N0} °C" -f $gpuT } elseif ($null -ne $cpuT) { 'Capteur du processeur' } else { 'Capteur du processeur indisponible' })
+        # Temperature du processeur (1 decimale)
+        if ($null -ne $cpuT) {
+            Set-Gauge $GTemp $cpuT 105 ("{0:N1}" -f $cpuT) '°C' (Level-Key $cpuT 80 90 'S2')
+            $mx = $Sensors['cpu.temp']; $ui.GaugeTempSub.Text = $(if ($mx -and $mx.N) { "max {0:N1} °C" -f $mx.Max } else { '' })
+        } else {
+            Set-Gauge $GTemp $null 105 'N/D' '' 'S2'
+            $ui.GaugeTempSub.Text = $(if (-not $IsAdmin) { 'Passer en administrateur pour l''afficher' } else { 'Capteur indisponible' })
+        }
+        # Carte graphique : charge et temperature (1 decimale), point chaud et puissance si disponibles
+        Set-Gauge $GGpu $f.GpuPct 100 ("{0:N0}" -f $f.GpuPct) '%' (Level-Key $f.GpuPct 95 99 'S3')
+        $gp = @($lhmGpus | Where-Object { $null -ne $_.Power } | ForEach-Object Power)
+        $ui.GaugeGpuSub.Text = $(if ($gp.Count) { "{0:N1} W · vidéo {1:N0} %" -f ($gp | Measure-Object -Sum).Sum, $f.GpuVideo } else { "Décodage vidéo {0:N0} %" -f $f.GpuVideo })
+        if ($null -ne $gpuT) {
+            Set-Gauge $GGpuT $gpuT 105 ("{0:N1}" -f $gpuT) '°C' (Level-Key $gpuT 80 90 'S2')
+            $hot = @($lhmGpus | Where-Object { $null -ne $_.Hot } | ForEach-Object Hot)
+            $mx = $Sensors['gpu.temp']
+            $ui.GaugeGpuTempSub.Text = $(if ($hot.Count) { "point chaud {0:N1} °C" -f ($hot | Measure-Object -Maximum).Maximum } elseif ($mx -and $mx.N) { "max {0:N1} °C" -f $mx.Max } else { '' })
+        } else {
+            Set-Gauge $GGpuT $null 105 'N/D' '' 'S2'
+            $ui.GaugeGpuTempSub.Text = $(if (-not $script:lhmAvailable) { 'Module de capteurs requis (Paramètres)' } else { 'Capteur indisponible' })
+        }
+        # Noms des composants en tete des cartes
+        if ($s) { $ui.CpuTitle.Text = $s.CpuName }
+        $ui.GpuTitle.Text = $(if ($lhmGpus.Count) { ($lhmGpus | ForEach-Object Name) -join ' + ' } elseif ($s) { $s.GpuName } else { '' })
         Set-Gauge $GRam $ramPct 100 ("{0:N0}" -f $ramPct) '%' (Level-Key $ramPct 80 90 'S4')
         $ui.GaugeRamSub.Text = "{0:N1} / {1:N1} Go" -f $ramUsed, $f.RamTotal
-        Set-Gauge $GGpu $f.GpuPct 100 ("{0:N0}" -f $f.GpuPct) '%' 'S3'
-        $ui.GaugeGpuSub.Text = "Décodage vidéo {0:N0} %" -f $f.GpuVideo
 
         # Batterie
         if ($f.HasBat) {
@@ -334,22 +353,22 @@ function Update-UI {
         # Capteurs
         Set-Sensor 'cpu.load' 'Processeur' 'Utilisation' '%' $f.CpuPct 0
         Set-Sensor 'cpu.freq' 'Processeur' 'Fréquence effective' 'MHz' $f.CpuMHz 0
-        Set-Sensor 'cpu.temp' 'Processeur' 'Température (Tctl/Tdie)' '°C' $cpuT 1
+        Set-Sensor 'cpu.temp' 'Processeur' 'Température' '°C' $cpuT 1
         Set-Sensor 'cpu.power' 'Processeur' 'Puissance' 'W' $cpuP 1
         if ($lhmOk) { Set-Sensor 'cpu.coremax' 'Processeur' 'Fréquence du cœur le plus rapide' 'MHz' $lhm.CoreMax 0 }
         # Cartes graphiques, ventilateurs et carte mere (LibreHardwareMonitor)
         $gi = 0
         foreach ($g in $lhmGpus) {
             $n = $g.Name; $gi++
-            Set-Sensor "lgpu.$gi.temp" 'Carte graphique' "$n · température" '°C' $g.Temp 0
-            Set-Sensor "lgpu.$gi.hot" 'Carte graphique' "$n · point chaud" '°C' $g.Hot 0
+            Set-Sensor "lgpu.$gi.temp" 'Carte graphique' "$n · température" '°C' $g.Temp 1
+            Set-Sensor "lgpu.$gi.hot" 'Carte graphique' "$n · point chaud" '°C' $g.Hot 1
             Set-Sensor "lgpu.$gi.load" 'Carte graphique' "$n · charge" '%' $g.Load 0
             Set-Sensor "lgpu.$gi.pow" 'Carte graphique' "$n · puissance" 'W' $g.Power 1
             Set-Sensor "lgpu.$gi.fan" 'Ventilateurs' "$n" 'tr/min' $g.Fan 0
         }
         if ($lhmOk) {
             foreach ($fan in $lhm.Fans) { Set-Sensor "fan.$($fan.Name)" 'Ventilateurs' $fan.Name 'tr/min' $fan.Rpm 0 }
-            foreach ($bt in $lhm.Board) { Set-Sensor "board.$($bt.Name)" 'Carte mère' $bt.Name '°C' $bt.Temp 0 }
+            foreach ($bt in $lhm.Board) { Set-Sensor "board.$($bt.Name)" 'Carte mère' $bt.Name '°C' $bt.Temp 1 }
         }
         if (-not $f.HasBat) { Set-Sensor 'sys.pow' 'Processeur' 'Puissance processeur + cartes graphiques' 'W' $sysPow 1 }
         Set-Sensor 'ram.used' 'Mémoire' 'Utilisée' 'Go' $ramUsed 2
@@ -357,7 +376,7 @@ function Update-UI {
         Set-Sensor 'ram.free' 'Mémoire' 'Disponible' 'Go' $f.RamFree 2
         Set-Sensor 'gpu.load' 'Carte graphique' 'Utilisation 3D' '%' $f.GpuPct 0
         Set-Sensor 'gpu.video' 'Carte graphique' 'Décodage vidéo' '%' $f.GpuVideo 0
-        Set-Sensor 'gpu.temp' 'Carte graphique' 'Température de la puce' '°C' $gpuT 0
+        Set-Sensor 'gpu.temp' 'Carte graphique' 'Température' '°C' $gpuT 1
         if ($f.HasBat) {
             Set-Sensor 'bat.pct' 'Batterie' 'Charge' '%' $f.BatPct 0
             Set-Sensor 'bat.pow' 'Batterie' 'Consommation du PC' 'W' $pow 1
@@ -370,7 +389,8 @@ function Update-UI {
 
         # Alertes
         $alerts = @()
-        if ($null -ne $refT -and $refT -ge $Settings.AlertTemp) { $alerts += ("TEMPÉRATURE ÉLEVÉE : {0:N0} °C ({1})" -f $refT, $refLabel) }
+        if ($null -ne $cpuT -and $cpuT -ge $Settings.AlertTemp) { $alerts += ("PROCESSEUR TRÈS CHAUD : {0:N1} °C" -f $cpuT) }
+        if ($null -ne $gpuT -and $gpuT -ge $Settings.AlertTemp) { $alerts += ("CARTE GRAPHIQUE TRÈS CHAUDE : {0:N1} °C" -f $gpuT) }
         if ($ramPct -ge $Settings.AlertRam) { $alerts += ("MÉMOIRE PRESQUE PLEINE : {0:N0} %" -f $ramPct) }
         $ui.StAlert.Text = $alerts -join '   '
         $ui.StAlert.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'Danger')

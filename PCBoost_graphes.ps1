@@ -28,7 +28,7 @@ function New-Chart($canvas, $series, [double]$min, [double]$max, [bool]$auto) {
         $line.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, $s.Brush)
         $line.StrokeThickness = 1.6; $line.StrokeLineJoin = 'Round'
         [void]$canvas.Children.Add($line)
-        $list += @{ Key = $s.Key; Name = $s.Name; Brush = $s.Brush; Line = $line; Fill = $fill; Data = New-Object 'System.Collections.Generic.List[double]'; ValueText = $null; Unit = $s.Unit }
+        $list += @{ Key = $s.Key; Name = $s.Name; Brush = $s.Brush; Line = $line; Fill = $fill; Data = New-Object 'System.Collections.Generic.List[double]'; ValueText = $null; Unit = $s.Unit; Dec = [int]$s.Dec }
         $first = $false
     }
     $canvas.Add_SizeChanged({ $script:redrawAll = $true })
@@ -52,7 +52,7 @@ function Push-Chart($chart, $key, $v) {
     $s = $chart.Series | Where-Object { $_.Key -eq $key } | Select-Object -First 1
     if (-not $s -or $null -eq $v) { return }
     $s.Data.Add([double]$v); if ($s.Data.Count -gt $ChartCap) { $s.Data.RemoveAt(0) }
-    if ($s.ValueText) { $s.ValueText.Text = ("{0:N0}{1}" -f $v, $s.Unit) }
+    if ($s.ValueText) { $s.ValueText.Text = ("{0:N$($s.Dec)}{1}" -f $v, $s.Unit) }
 }
 
 function Draw-Chart($chart) {
