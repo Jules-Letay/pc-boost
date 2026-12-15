@@ -27,13 +27,14 @@ $ct.Add_Tick({
         25 { Shot 'tableau-de-bord'; & $click $ui.NavMon }
         27 { Shot 'moniteur'; & $click $ui.NavTests; & $click $ui.TabStab; & $click $ui.BtnStress }
         37 { Shot 'test-stabilite'; Stop-AllTests; $script:test = $null; $Settings.Theme = 'Clair'; Apply-Theme; & $click $ui.NavDash }
-        39 { Shot 'theme-clair'; $ct.Stop(); $win.Close() }
+        39 { Shot 'theme-clair'; $ct.Stop(); $script:quitting = $true; $win.Close() }
     }
 })
 $ct.Start()
 [void]$win.ShowDialog()
 '@
-$code = $code.Replace('[void]$win.ShowDialog()', $hook.Replace('OUTDIR', $out))
+$code = $code.Replace('[void]$script:wpfApp.Run($win)', $hook.Replace('OUTDIR', $out))
+$code = $code.Replace('if ($Settings.Updates) { Start-UpdateCheck }', '')   # pas de recherche de mise a jour pendant les captures
 $tmp = Join-Path $env:TEMP 'pcboost_captures.ps1'
 [IO.File]::WriteAllText($tmp, $code, (New-Object Text.UTF8Encoding $true))
 & "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File $tmp

@@ -179,6 +179,7 @@
           <Border Style="{StaticResource Chip}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Label}" Text="PUISSANCE " VerticalAlignment="Center"/><TextBlock Name="ChipPow" Style="{StaticResource Mono}" Text="--"/></StackPanel></Border>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Name="UpdateBanner" Style="{StaticResource Chip}" Visibility="Collapsed" BorderBrush="{DynamicResource Accent}" Margin="0,0,12,0"><StackPanel Orientation="Horizontal"><TextBlock Name="UpdateTxt" Style="{StaticResource Label}" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0"/><Button Name="BtnUpdate" Style="{StaticResource Primary}" Height="28" Padding="12,0" Content="Installer"/></StackPanel></Border>
           <Border Name="AdminBadge" Style="{StaticResource Chip}"><TextBlock Name="AdminTxt" Style="{StaticResource Label}" Text="MODE STANDARD"/></Border>
           <Button Name="AdminBtn" Style="{StaticResource Secondary}" Margin="0" Content="Passer en administrateur"/>
         </StackPanel>
@@ -196,9 +197,13 @@
           <Button Name="NavSensors" Uid="&#xE9CA;" Style="{StaticResource Nav}" Content="Capteurs"/>
           <Grid Margin="24,18,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="TESTS"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
           <Button Name="NavTests" Uid="&#xE950;" Style="{StaticResource Nav}" Content="Tests et banc d'essai"/>
+          <Grid Margin="24,18,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="JEU"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
+          <Button Name="NavGame" Uid="&#xE7FC;" Style="{StaticResource Nav}" Content="Mode Jeu"/>
           <Grid Margin="24,18,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="SYSTÈME"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
           <Button Name="NavOptim" Uid="&#xE945;" Style="{StaticResource Nav}" Content="Optimisation"/>
           <Button Name="NavProc" Uid="&#xF0E2;" Style="{StaticResource Nav}" Content="Programmes"/>
+          <Button Name="NavStartup" Uid="&#xE7B5;" Style="{StaticResource Nav}" Content="Démarrage"/>
+          <Button Name="NavDisk" Uid="&#xEDA2;" Style="{StaticResource Nav}" Content="Espace disque"/>
           <Button Name="NavSys" Uid="&#xE7F4;" Style="{StaticResource Nav}" Content="Informations système"/>
           <Button Name="NavSettings" Uid="&#xE713;" Style="{StaticResource Nav}" Content="Paramètres"/>
         </StackPanel>
@@ -635,7 +640,8 @@
           <StackPanel Margin="24,20,12,12">
             <TextBlock Style="{StaticResource H1}" Text="Informations système"/>
             <TextBlock Style="{StaticResource Lead}" Text="Composants installés et état du matériel."/>
-            <Button Name="BtnCopy" Style="{StaticResource Secondary}" Content="Copier le rapport" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+            <WrapPanel Margin="0,0,0,4"><Button Name="BtnReport" Style="{StaticResource Primary}" Content="CRÉER UN RAPPORT À ENVOYER" Margin="0,0,8,8"/><Button Name="BtnCopy" Style="{StaticResource Secondary}" Content="Copier le résumé"/></WrapPanel>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,12" Text="Le rapport réunit le matériel, les capteurs, les tests et les journaux d'erreurs dans un fichier enregistré sur le Bureau, à envoyer à la personne qui aide en cas de problème. Aucun mot de passe ni fichier personnel n'y figure."/>
             <Border Style="{StaticResource Card}">
               <ItemsControl Name="SysList">
                 <ItemsControl.ItemTemplate>
@@ -696,6 +702,190 @@
               <CheckBox Name="ChkStartupAdmin" Content="En mode administrateur (affiche la température du processeur)" Margin="26,5,20,5"/>
               <TextBlock Name="StartupNote" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
             </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="NOTIFICATIONS ET ARRIÈRE-PLAN" Margin="0,0,0,6"/>
+              <CheckBox Name="ChkNotif" Content="Afficher des notifications Windows (surchauffe, mémoire pleine, fin de session de jeu)"/>
+              <CheckBox Name="ChkTray" Content="Continuer la surveillance près de l'horloge quand la fenêtre est fermée"/>
+              <CheckBox Name="ChkUpdates" Content="Vérifier les mises à jour de PC Boost au démarrage"/>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Name="BtnTestNotif" Style="{StaticResource Secondary}" Content="Tester une notification"/>
+                <Button Name="BtnCheckUpdate" Style="{StaticResource Secondary}" Content="Rechercher une mise à jour"/>
+              </WrapPanel>
+              <TextBlock Name="UpdateNote" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="AFFICHAGE EN JEU" Margin="0,0,0,6"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="Petit panneau toujours visible par-dessus les jeux, qui laisse passer les clics. Il s'affiche sur les jeux en mode fenêtré ou « plein écran fenêtré » (pas en plein écran exclusif)."/>
+              <TextBlock Style="{StaticResource Label}" Text="POSITION" Margin="0,0,0,8"/>
+              <WrapPanel Name="OverlayPosPanel">
+                <Button Style="{StaticResource Secondary}" Content="Haut gauche" Tag="sel"/><Button Style="{StaticResource Secondary}" Content="Haut droite"/><Button Style="{StaticResource Secondary}" Content="Bas gauche"/><Button Style="{StaticResource Secondary}" Content="Bas droite"/>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Label}" Text="IMAGES PAR SECONDE (FPS)" Margin="0,8,0,6"/>
+              <TextBlock Name="FpsState" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+              <Button Name="BtnFpsInstall" Style="{StaticResource Secondary}" HorizontalAlignment="Left" Content="Installer le module FPS (PresentMon, 1 Mo)"/>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Mode Jeu ===== -->
+        <ScrollViewer Name="PageGame" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Mode Jeu"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Prépare le PC pour jouer en un clic, puis remet tout comme avant à la fin. Pendant la partie, PC Boost enregistre les températures, la charge et les FPS."/>
+            <Border Style="{StaticResource Card}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,24,0">
+                  <Grid><TextBlock Style="{StaticResource Label}" Text="JEU"/><Button Name="BtnGameRefresh" Style="{StaticResource Secondary}" Height="28" Margin="0,-6,0,0" HorizontalAlignment="Right" Content="Actualiser"/></Grid>
+                  <ListBox Name="GameList" Height="170" Margin="0,8,0,10" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Row}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Info}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock Style="{StaticResource Label}" Text="ACTIONS" Margin="0,0,0,4"/>
+                  <CheckBox Name="ChkGamePerf" Content="Activer le mode d'alimentation Performance" IsChecked="True"/>
+                  <CheckBox Name="ChkGamePrio" Content="Donner la priorité haute au jeu" IsChecked="True"/>
+                  <CheckBox Name="ChkGameBg" Content="Fermer les applications Microsoft inutiles en arrière-plan" IsChecked="True"/>
+                  <CheckBox Name="ChkGameWu" Content="Mettre en pause Windows Update pendant la partie (mode administrateur)" IsChecked="True"/>
+                  <CheckBox Name="ChkGameOverlay" Content="Afficher le panneau en jeu (températures, charge, FPS)" IsChecked="True"/>
+                  <CheckBox Name="ChkGameRecord" Content="Enregistrer la session de jeu" IsChecked="True"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <Button Name="BtnGame" Style="{StaticResource Primary}" Content="ACTIVER LE MODE JEU"/>
+                  <TextBlock Name="GameStatus" Style="{StaticResource Sub}" Margin="0,12,0,0" Text="Mode Jeu désactivé."/>
+                  <Button Name="BtnOverlay" Style="{StaticResource Secondary}" Margin="0,16,0,0" HorizontalAlignment="Stretch" Content="Afficher le panneau en jeu"/>
+                  <Border Style="{StaticResource Card}" Margin="0,12,0,0" Background="{DynamicResource Panel2}">
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="EN DIRECT"/>
+                      <TextBlock Name="GameLive" Style="{StaticResource Mono}" FontSize="13" Margin="0,8,0,0" Text="--"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <Grid><TextBlock Style="{StaticResource Label}" Text="SESSIONS DE JEU"/><Button Name="BtnClearSessions" Style="{StaticResource Secondary}" Height="28" Margin="0,-6,0,0" HorizontalAlignment="Right" Content="Effacer"/></Grid>
+              <TextBlock Name="SessionsEmpty" Style="{StaticResource Sub}" Margin="0,8,0,0" Text="Aucune session enregistrée. Activer le Mode Jeu avant de lancer une partie."/>
+              <ItemsControl Name="SessionList" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Date}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                        <StackPanel Grid.Column="1"><TextBlock Text="{Binding Game}" Foreground="{DynamicResource Fg}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Duration}" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Summary}" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Demarrage ===== -->
+        <ScrollViewer Name="PageStartup" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Programmes au démarrage"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Programmes lancés automatiquement à l'ouverture de session. Désactiver un programme ne le désinstalle pas : il reste utilisable normalement. Moins de programmes au démarrage = démarrage plus rapide et plus de mémoire libre."/>
+            <WrapPanel Margin="0,0,0,4"><Button Name="BtnStartupRefresh" Style="{StaticResource Secondary}" Content="Actualiser"/></WrapPanel>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/><ColumnDefinition Width="140"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Label}" Text="PROGRAMME"/>
+                <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="ÉDITEUR"/>
+                <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="MÉMOIRE ACTUELLE" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="3" Style="{StaticResource Label}" Text="ACTIF" HorizontalAlignment="Right"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource Line}"/>
+              <ItemsControl Name="StartupList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/><ColumnDefinition Width="140"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                          <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fg}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Publisher}" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Ram}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Fg}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <CheckBox Grid.Column="3" IsChecked="{Binding Enabled, Mode=OneWay}" IsEnabled="{Binding CanEdit}" Tag="{Binding Id}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Name="StartupNote2" Style="{StaticResource Sub}" Margin="0,10,0,0"/>
+            </StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Espace disque ===== -->
+        <ScrollViewer Name="PageDisk" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="24,20,12,12">
+            <TextBlock Style="{StaticResource H1}" Text="Espace disque"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Trouve les dossiers et les fichiers qui prennent le plus de place. Rien n'est supprimé : le bouton « Ouvrir » montre l'élément dans l'Explorateur pour décider soi-même."/>
+            <Border Style="{StaticResource Card}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Label}" Text="DISQUE" Margin="0,0,0,8"/>
+                  <WrapPanel Name="ScanDrivePanel"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <Button Name="BtnScan" Style="{StaticResource Primary}" Content="ANALYSER"/>
+                  <TextBlock Name="ScanStatus" Style="{StaticResource Sub}" Margin="0,12,0,0" Text="Aucune analyse en cours."/>
+                  <ProgressBar Name="ScanBar" Style="{StaticResource Bar}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="DOSSIERS LES PLUS VOLUMINEUX"/>
+                <ItemsControl Name="ScanDirs" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,5">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="90"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,10,0">
+                          <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
+                          <ProgressBar Style="{StaticResource Bar}" Margin="0,4,0,0" Value="{Binding Pct, Mode=OneWay}"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Size}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Fg}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Style="{StaticResource Secondary}" Height="28" Margin="8,0,0,0" Padding="10,0" Content="Ouvrir" Tag="{Binding Path}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel></Border>
+              <Border Grid.Column="1" Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="FICHIERS LES PLUS VOLUMINEUX"/>
+                <ItemsControl Name="ScanFiles" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,5">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="90"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,10,0">
+                          <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
+                          <TextBlock Text="{Binding Folder}" Foreground="{DynamicResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Size}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Fg}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Style="{StaticResource Secondary}" Height="28" Margin="8,0,0,0" Padding="10,0" Content="Ouvrir" Tag="{Binding Path}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel></Border>
+            </Grid>
           </StackPanel>
         </ScrollViewer>
       </Grid>

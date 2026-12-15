@@ -50,7 +50,7 @@ function Test-CanStart {
     }
     return $true
 }
-function Stop-AllTests { [PcbStress]::Stop(); [PcbMem]::Stop(); [PcbDisk]::Stop(); [PcbBench]::Stop() }
+function Stop-AllTests { [PcbStress]::Stop(); [PcbMem]::Stop(); [PcbDisk]::Stop(); [PcbBench]::Stop(); [PcbScan]::Stop(); [PcbFps]::Stop() }
 function Set-RunButton($btn, [bool]$running, [string]$idle) { if ($running) { $btn.Content = 'ARRÊTER'; $btn.Tag = 'run' } else { $btn.Content = $idle; $btn.Tag = $null } }
 
 # ================================================================ Test de stabilite du processeur

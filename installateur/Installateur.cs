@@ -26,8 +26,9 @@ static class Programme
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        bool uninstall = args.Length > 0 && args[0].Equals("/uninstall", StringComparison.OrdinalIgnoreCase);
-        if (uninstall) Installation.Desinstaller();
+        string mode = args.Length > 0 ? args[0].ToLowerInvariant() : "";
+        if (mode == "/uninstall") Installation.Desinstaller();
+        else if (mode == "/update") Application.Run(new FenetreMiseAJour());
         else Application.Run(new FenetreInstallation());
     }
 }
@@ -43,6 +44,17 @@ static class Installation
     const string ShaLhm = "086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001";
     const string UrlPawn = "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe";
     const string ShaPawn = "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";
+    const string UrlFps = "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe";
+    const string ShaFps = "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af";
+
+    // Mise a jour : memes options que l'installation existante, sans poser de question
+    public static void MettreAJour(Action<string, int> etape)
+    {
+        bool capteurs = Directory.Exists(Path.Combine(Dossier, "Capteurs"));
+        bool demarrage = Executer("schtasks.exe", "/Query /TN \"" + Tache + "\"") == 0;
+        bool bureau = File.Exists(LnkBureau);
+        Installer(capteurs, demarrage, bureau, etape);
+    }
 
     public static string Dossier { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom); } }
     public static string Exe { get { return Path.Combine(Dossier, "PCBoost.exe"); } }
@@ -106,6 +118,13 @@ static class Installation
                 finally { Supprimer(setup); }
                 if (!PawnIoInstalle()) throw new Exception("Le pilote PawnIO n'a pas pu être installé. PC Boost fonctionnera sans la température du processeur.");
             }
+            string fps = Path.Combine(Dossier, @"Modules\PresentMon-2.6.0-x64.exe");
+            if (!File.Exists(fps))
+            {
+                etape("Téléchargement du module FPS (PresentMon, 1 Mo)…", 80);
+                Directory.CreateDirectory(Path.GetDirectoryName(fps));
+                try { Telecharger(UrlFps, fps, ShaFps); } catch { Supprimer(fps); }
+            }
         }
 
         etape("Réglage du démarrage automatique…", 85);
@@ -144,6 +163,7 @@ static class Installation
             Supprimer(Exe);
             SupprimerDossier(Path.Combine(Dossier, "app"));
             SupprimerDossier(Path.Combine(Dossier, "Capteurs"));
+            SupprimerDossier(Path.Combine(Dossier, "Modules"));
             if (donnees) { Supprimer(Path.Combine(Dossier, "parametres.json")); SupprimerDossier(Path.Combine(Dossier, "Journaux")); }
             // L'installateur ne peut pas se supprimer lui-meme pendant qu'il tourne : suppression differee
             string cmd = "/c timeout /t 3 /nobreak >nul & del /f /q \"" + Path.Combine(Dossier, "PCBoost-Setup.exe") + "\"";
@@ -239,6 +259,39 @@ static class Installation
 
     static void Supprimer(string f) { try { if (File.Exists(f)) File.Delete(f); } catch { } }
     static void SupprimerDossier(string d) { try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { } }
+}
+
+// ------------------------------------------------------------ Petite fenetre de mise a jour (PCBoost-Setup.exe /update)
+class FenetreMiseAJour : Form
+{
+    Label lbl; ProgressBar barre;
+    public FenetreMiseAJour()
+    {
+        Text = "Mise à jour de PC Boost"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(420, 110);
+        BackColor = ColorTranslator.FromHtml("#12161C"); ForeColor = ColorTranslator.FromHtml("#E7EAEE"); Font = new Font("Segoe UI", 10f);
+        using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.ico")) { if (s != null) Icon = new Icon(s); }
+        Controls.Add(new Label { Text = "Mise à jour vers PC Boost " + Installation.Version, Location = new Point(20, 16), AutoSize = true, Font = new Font("Segoe UI Semibold", 11f) });
+        lbl = new Label { Text = "Préparation…", Location = new Point(20, 48), Size = new Size(380, 22), ForeColor = ColorTranslator.FromHtml("#8792A2") };
+        barre = new ProgressBar { Location = new Point(20, 78), Size = new Size(380, 8) };
+        Controls.Add(lbl); Controls.Add(barre);
+        Shown += (o, e) =>
+        {
+            Thread t = new Thread(() =>
+            {
+                string erreur = null;
+                try { Installation.MettreAJour((txt, pct) => BeginInvoke((Action)(() => { lbl.Text = txt; barre.Value = pct; }))); }
+                catch (Exception ex) { erreur = ex.Message; }
+                BeginInvoke((Action)(() =>
+                {
+                    if (erreur != null && !File.Exists(Installation.Exe)) MessageBox.Show("La mise à jour n'a pas pu se terminer :\n" + erreur, "PC Boost", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    try { Process.Start(new ProcessStartInfo(Installation.Exe) { UseShellExecute = true }); } catch { }
+                    Close();
+                }));
+            });
+            t.IsBackground = true; t.Start();
+        };
+    }
 }
 
 // ------------------------------------------------------------ Fenetre de l'installateur

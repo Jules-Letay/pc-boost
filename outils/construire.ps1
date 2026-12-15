@@ -26,7 +26,7 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$version.0")]
 "@ | Set-Content 'obj\Version.cs' -Encoding UTF8
 
-$files = 'PCBoost.ps1', 'PCBoost_moteur.ps1', 'PCBoost_pages.ps1', 'PCBoost_graphes.ps1', 'PCBoost.xaml', 'assets\logo.ico', 'assets\logo.png'
+$files = 'PCBoost.ps1', 'PCBoost_moteur.ps1', 'PCBoost_pages.ps1', 'PCBoost_graphes.ps1', 'PCBoost_jeu.ps1', 'PCBoost_outils.ps1', 'PCBoost.xaml', 'assets\logo.ico', 'assets\logo.png'
 $res = $files | ForEach-Object { "/resource:$_,$($_.Replace('\', '/'))" }
 
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `

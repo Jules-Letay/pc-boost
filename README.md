@@ -27,7 +27,19 @@
 - **Vitesse du disque** : écriture et lecture sans le cache de Windows, lecture aléatoire 4 Ko (IOPS).
 - **Score du processeur** : un cœur et tous les cœurs, pour comparer avant et après une optimisation.
 
+**Jeu**
+- **Mode Jeu** en un clic : mode d'alimentation Performance, priorité haute pour le jeu, fermeture des applications inutiles en arrière-plan, pause de Windows Update. Tout revient comme avant à la fin. Le jeu est détecté automatiquement (programme qui utilise le plus la carte graphique).
+- **Panneau en jeu** : petit affichage toujours visible par-dessus le jeu (FPS, 1 % bas, charge et températures du processeur et de la carte graphique, mémoire), qui laisse passer les clics.
+- **FPS** mesurés par [PresentMon](https://github.com/GameTechDev/PresentMon) (Intel, licence MIT), en mode administrateur.
+- **Sessions de jeu** : résumé de chaque partie (durée, températures maximales et moyennes, FPS moyens, charge).
+
 **Système**
+- **Icône près de l'horloge** : la surveillance continue quand la fenêtre est fermée ; températures visibles au survol.
+- **Notifications Windows** en cas de surchauffe du processeur ou de la carte graphique, de mémoire pleine ou à la fin d'une session de jeu.
+- **Programmes au démarrage** : liste avec éditeur et mémoire utilisée, activation ou désactivation en un clic.
+- **Espace disque** : plus gros dossiers et fichiers, avec un bouton pour les ouvrir dans l'Explorateur (rien n'est supprimé automatiquement).
+- **Rapport à envoyer** : fichier sur le Bureau avec le matériel, les capteurs, les tests et les journaux, pour obtenir de l'aide.
+- **Mises à jour automatiques** : PC Boost signale les nouvelles versions publiées sur GitHub et les installe en un clic (fichier vérifié par son empreinte SHA-256).
 - **Optimisation** : fichiers temporaires, mémoire, cache DNS, mode d'alimentation, applications en arrière-plan.
 - **Programmes** : les plus gourmands en processeur et en mémoire, avec fermeture protégée.
 - **Informations système** : processeur, mémoire, carte graphique, disques, batterie, rapport copiable.

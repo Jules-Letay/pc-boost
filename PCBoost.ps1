@@ -15,11 +15,14 @@ try {
     $script:mutex = New-Object System.Threading.Mutex($false, 'Local\JulesLetay.PCBoost')
     if (-not $script:mutex.WaitOne($(if ($Relance) { 10000 } else { 0 }))) { $dejaOuvert = $true }
 } catch [System.Threading.AbandonedMutexException] { } catch { $dejaOuvert = $true }
+# Application WPF : l'app reste active quand la fenetre est cachee pres de l'horloge
+$script:wpfApp = [System.Windows.Application]::Current
+if (-not $script:wpfApp -and -not $dejaOuvert) { $script:wpfApp = New-Object System.Windows.Application; $script:wpfApp.ShutdownMode = 'OnExplicitShutdown' }
 if ($dejaOuvert) {
     try { [void](New-Object -ComObject WScript.Shell).AppActivate('PC Boost') } catch { }
     exit
 }
-$AppVersion = '4.2.1'
+$AppVersion = '5.0.0'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }
@@ -87,7 +90,6 @@ function Apply-Theme {
     $script:redrawAll = $true; $script:forceSlow = $true
     Set-TitleBar
 }
-Apply-Theme
 function Brush($key) { $win.Resources[$key] }
 function ConvertTo-ColorRef($hex) { $v = [Convert]::ToInt32($hex.TrimStart('#'), 16); (($v -band 0xFF) -shl 16) -bor ($v -band 0xFF00) -bor (($v -shr 16) -band 0xFF) }
 function Set-TitleBar {
@@ -96,6 +98,7 @@ function Set-TitleBar {
     $t = $Themes[$script:themeName]
     [PcbShell]::SetCaption($h, ($script:themeName -eq 'Dark'), (ConvertTo-ColorRef $t.Panel), (ConvertTo-ColorRef $t.Fg), (ConvertTo-ColorRef $t.Line))
 }
+Apply-Theme
 function Level-Key($v, $warn, $crit, $normal) { if ($null -eq $v) { return $normal }; if ($v -ge $crit) { 'Danger' } elseif ($v -ge $warn) { 'Warning' } else { $normal } }
 
 # ---------------------------------------------------------------- Journal et formats
@@ -106,7 +109,7 @@ function Get-SegValue($panel) { $s = $panel.Children | Where-Object { $_.Tag -eq
 function Set-SegByValue($panel, $value) { foreach ($b in $panel.Children) { $b.Tag = $(if ("$($b.Content)" -replace '[^\d]', '' -eq "$value" -or "$($b.Content)" -eq "$value") { 'sel' } else { $null }) } }
 
 # ---------------------------------------------------------------- Navigation
-$Pages = [ordered]@{ NavDash = 'PageDash'; NavMon = 'PageMon'; NavSensors = 'PageSensors'; NavTests = 'PageTests'; NavOptim = 'PageOptim'; NavProc = 'PageProc'; NavSys = 'PageSys'; NavSettings = 'PageSettings' }
+$Pages = [ordered]@{ NavDash = 'PageDash'; NavMon = 'PageMon'; NavSensors = 'PageSensors'; NavTests = 'PageTests'; NavOptim = 'PageOptim'; NavProc = 'PageProc'; NavSys = 'PageSys'; NavSettings = 'PageSettings'; NavGame = 'PageGame'; NavStartup = 'PageStartup'; NavDisk = 'PageDisk' }
 foreach ($nav in $Pages.Keys) {
     $ui[$nav].Add_Click({
             param($sender)
@@ -116,6 +119,7 @@ foreach ($nav in $Pages.Keys) {
                 $ui[$Pages[$k]].Visibility = $(if ($isSel) { 'Visible' } else { 'Collapsed' })
             }
             $script:redrawAll = $true; $script:forceSlow = $true
+            if ($sender -eq $ui.NavStartup) { Refresh-Startup } elseif ($sender -eq $ui.NavGame) { Refresh-GameList } elseif ($sender -eq $ui.NavSettings) { Refresh-FpsUi }
         })
 }
 
@@ -260,6 +264,8 @@ function Update-MonCards {
 
 # ---------------------------------------------------------------- Pages (tests, optimisation, programmes, systeme, parametres)
 . (Join-Path $AppDir 'PCBoost_pages.ps1')
+. (Join-Path $AppDir 'PCBoost_jeu.ps1')
+. (Join-Path $AppDir 'PCBoost_outils.ps1')
 
 # ---------------------------------------------------------------- Mise a jour de l'affichage
 $script:lastFast = -1; $script:lastSlow = -1; $script:staticDone = $false; $script:reloadPlans = $false
@@ -385,6 +391,9 @@ function Update-UI {
             Set-Sensor 'bat.rem' 'Batterie' 'Énergie restante' 'Wh' ($f.BatRem / 1000) 1
         }
         Update-Tests $f
+        Update-Game $f $cpuT $gpuT $ramPct
+        Test-NotifAlerts $cpuT $gpuT $ramPct
+        if ($f.Seq % 2 -eq 0) { Update-Tray $cpuT $gpuT $ramPct }
         Write-LogLine
 
         # Alertes
@@ -421,6 +430,7 @@ function Update-UI {
         Set-Sensor 'net.up' 'Réseau' 'Envoi' 'Ko/s' ($sl.NetUp / 1KB) 0
         $ui.StUptime.Text = "ALLUMÉ DEPUIS {0} J {1} H {2:D2} MIN" -f $sl.Uptime.Days, $sl.Uptime.Hours, $sl.Uptime.Minutes
         Update-SlowPages $f $sl $s $lhm $refT
+        Load-ScanDrives $sl.Disks
         if ($script:sensorsChanged) { $script:sensorsChanged = $false; Build-MonPicker }
     }
 
@@ -436,6 +446,7 @@ $timer = New-Object System.Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({
         try { Update-UI } catch { $script:lastError = $_ }
+        try { Update-Scan; Update-UpdateUi; Update-UpdateDownload; if ($script:fpsCheck -and -not $sync.Busy) { $script:fpsCheck = $false; Refresh-FpsUi } } catch { $script:lastError = $_ }
         $line = $null
         while ($sync.Log.TryDequeue([ref]$line)) { Log-UI $line }
         $busy = $sync.Busy
@@ -464,9 +475,17 @@ $win.Add_SourceInitialized({
         if (Test-Path $exe) { [PcbShell]::SetWindowAppId($hwnd, $AppId, "`"$exe`"", "$exe,0", 'PC Boost') }
         else { [PcbShell]::SetWindowAppId($hwnd, $AppId, '', '', '') }
     })
-$win.Add_Closed({ Stop-AllTests; $sync.Run = $false; $timer.Stop(); try { $script:mutex.ReleaseMutex() } catch { } })
+$win.Add_Closed({
+        if ($script:gm) { Stop-GameMode 'fermeture de PC Boost' }
+        Stop-AllTests; $sync.Run = $false; $timer.Stop()
+        try { if ($script:ov) { $script:ov.Close() } } catch { }
+        try { $script:tray.Visible = $false; $script:tray.Dispose() } catch { }
+        try { $script:mutex.ReleaseMutex() } catch { }
+        if ($script:wpfApp) { $script:wpfApp.Shutdown() }
+    })
 $timer.Start()
 Log-UI 'PC Boost prêt.'
-[void]$win.ShowDialog()
+# Boucle principale (les scripts de test remplacent la ligne suivante)
+[void]$script:wpfApp.Run($win)
 Stop-AllTests
 $sync.Run = $false

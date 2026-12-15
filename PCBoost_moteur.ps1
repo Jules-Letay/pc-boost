@@ -201,6 +201,150 @@ public static class PcbBench {
 '@
 }
 
+# ---------------------------------------------------------------- Code natif : FPS (PresentMon), analyse du disque, fenetres
+if (-not ('PcbFps' -as [type])) {
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+// FPS d'un programme, mesures par PresentMon (Intel, licence MIT). Necessite le mode administrateur.
+public static class PcbFps {
+    static Process proc;
+    static readonly object lk = new object();
+    static readonly Queue<KeyValuePair<DateTime, double>> recent = new Queue<KeyValuePair<DateTime, double>>();
+    static int col = -1;
+    public static volatile bool Running;
+    public static string Error = "";
+    public static int Pid;
+
+    public static bool Start(string exe, int pid) {
+        Stop();
+        Error = ""; col = -1; Pid = pid;
+        lock (lk) recent.Clear();
+        ProcessStartInfo psi = new ProcessStartInfo(exe, "--process_id " + pid + " --output_stdout --no_console_stats --v1_metrics --session_name PCBoost --stop_existing_session --terminate_on_proc_exit");
+        psi.UseShellExecute = false; psi.RedirectStandardOutput = true; psi.RedirectStandardError = true; psi.CreateNoWindow = true;
+        proc = new Process(); proc.StartInfo = psi; proc.EnableRaisingEvents = true;
+        proc.OutputDataReceived += (s, e) => { if (e.Data != null) Ligne(e.Data); };
+        proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) Error = e.Data; };
+        proc.Exited += (s, e) => { Running = false; };
+        try { proc.Start(); proc.BeginOutputReadLine(); proc.BeginErrorReadLine(); Running = true; return true; }
+        catch (Exception ex) { Error = ex.Message; Running = false; return false; }
+    }
+    static void Ligne(string l) {
+        string[] p = l.Split(',');
+        if (col < 0) { for (int i = 0; i < p.Length; i++) if (p[i].Trim() == "MsBetweenPresents") col = i; return; }
+        double ms;
+        if (col < p.Length && double.TryParse(p[col], NumberStyles.Float, CultureInfo.InvariantCulture, out ms) && ms > 0 && ms < 5000) {
+            lock (lk) {
+                DateTime now = DateTime.UtcNow;
+                recent.Enqueue(new KeyValuePair<DateTime, double>(now, ms));
+                while (recent.Count > 0 && (now - recent.Peek().Key).TotalSeconds > 5) recent.Dequeue();
+            }
+        }
+    }
+    // FPS moyen sur la derniere seconde
+    public static double Fps {
+        get {
+            lock (lk) {
+                DateTime now = DateTime.UtcNow; double sum = 0; int n = 0;
+                foreach (KeyValuePair<DateTime, double> kv in recent) if ((now - kv.Key).TotalSeconds <= 1) { sum += kv.Value; n++; }
+                return n > 0 ? 1000.0 / (sum / n) : 0;
+            }
+        }
+    }
+    // « 1 % bas » : FPS des 1 % d'images les plus lentes des 5 dernieres secondes
+    public static double Low1 {
+        get {
+            lock (lk) {
+                if (recent.Count < 20) return 0;
+                List<double> v = new List<double>(); foreach (KeyValuePair<DateTime, double> kv in recent) v.Add(kv.Value);
+                v.Sort(); v.Reverse();
+                int n = Math.Max(1, v.Count / 100); double s = 0; for (int i = 0; i < n; i++) s += v[i];
+                return 1000.0 / (s / n);
+            }
+        }
+    }
+    public static void Stop() {
+        try { if (proc != null && !proc.HasExited) proc.Kill(); } catch { }
+        proc = null; Running = false;
+    }
+}
+
+// Analyse de l'espace disque : taille de chaque dossier et plus gros fichiers
+public static class PcbScan {
+    public static volatile bool Run;
+    public static volatile bool Done = true;
+    public static long Files, Bytes;
+    public static string Current = "";
+    static readonly object lk = new object();
+    public static List<KeyValuePair<string, long>> Dirs = new List<KeyValuePair<string, long>>();
+    public static List<KeyValuePair<string, long>> DirDepth = new List<KeyValuePair<string, long>>();
+    public static List<KeyValuePair<string, long>> Big = new List<KeyValuePair<string, long>>();
+
+    public static void Start(string root) {
+        Run = true; Done = false; Files = 0; Bytes = 0; Current = root;
+        lock (lk) { Dirs.Clear(); DirDepth.Clear(); Big.Clear(); }
+        Thread t = new Thread(() => {
+            try { Scan(new DirectoryInfo(root), 0); }
+            finally { Run = false; Done = true; }
+        });
+        t.IsBackground = true; t.Priority = ThreadPriority.BelowNormal; t.Start();
+    }
+    public static void Stop() { Run = false; }
+    static long Scan(DirectoryInfo d, int depth) {
+        long total = 0;
+        if (depth <= 3) Current = d.FullName;
+        try {
+            foreach (FileInfo f in d.EnumerateFiles()) {
+                if (!Run) return total;
+                long l; try { l = f.Length; } catch { continue; }
+                total += l; Interlocked.Increment(ref Files); Interlocked.Add(ref Bytes, l);
+                AddBig(f.FullName, l);
+            }
+        } catch { }
+        try {
+            foreach (DirectoryInfo s in d.EnumerateDirectories()) {
+                if (!Run) return total;
+                if ((s.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                total += Scan(s, depth + 1);
+            }
+        } catch { }
+        if (depth >= 1 && depth <= 5) lock (lk) { Dirs.Add(new KeyValuePair<string, long>(d.FullName, total)); DirDepth.Add(new KeyValuePair<string, long>(d.FullName, depth)); }
+        return total;
+    }
+    static void AddBig(string path, long len) {
+        lock (lk) {
+            if (Big.Count >= 40 && len <= Big[Big.Count - 1].Value) return;
+            Big.Add(new KeyValuePair<string, long>(path, len));
+            Big.Sort((a, b) => b.Value.CompareTo(a.Value));
+            if (Big.Count > 40) Big.RemoveAt(Big.Count - 1);
+        }
+    }
+    public static KeyValuePair<string, long>[] GetDirs() { lock (lk) return Dirs.ToArray(); }
+    public static KeyValuePair<string, long>[] GetDepths() { lock (lk) return DirDepth.ToArray(); }
+    public static KeyValuePair<string, long>[] GetBig() { lock (lk) return Big.ToArray(); }
+}
+
+// Fenetre d'affichage en jeu : laisse passer les clics et ne prend pas le focus
+public static class PcbWin {
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    public static void ClickThrough(IntPtr h) {
+        long ex = GetWindowLongPtr(h, -20).ToInt64();
+        ex |= 0x20 | 0x80000 | 0x80 | 0x08000000;   // TRANSPARENT | LAYERED | TOOLWINDOW | NOACTIVATE
+        SetWindowLongPtr(h, -20, new IntPtr(ex));
+    }
+    public static void KeepOnTop(IntPtr h) { SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+}
+'@
+}
+
 # ---------------------------------------------------------------- Identite de l'application dans la barre des taches
 # Sans cela, Windows regroupe la fenetre avec PowerShell et affiche son icone.
 if (-not ('PcbShell' -as [type])) {
@@ -241,6 +385,21 @@ public static class PcbShell {
         } catch { }
     }
     public static void SetProcessAppId(string id) { try { SetCurrentProcessExplicitAppUserModelID(id); } catch { } }
+
+    // Identifiant sur un raccourci (.lnk) : permet a Windows d'afficher les notifications au nom de PC Boost
+    public static bool SetShortcutAppId(string lnk, string id) {
+        try {
+            object link = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
+            System.Runtime.InteropServices.ComTypes.IPersistFile pf = (System.Runtime.InteropServices.ComTypes.IPersistFile)link;
+            pf.Load(lnk, 2);
+            IPropertyStore store = (IPropertyStore)link;
+            Set(store, 5, id);
+            store.Commit();
+            pf.Save(lnk, true);
+            Marshal.ReleaseComObject(link);
+            return true;
+        } catch { return false; }
+    }
 
     // Identifiant, commande de relance et icone utilises quand la fenetre est epinglee a la barre des taches
     public static void SetWindowAppId(IntPtr hwnd, string id, string relaunchCmd, string iconRes, string name) {
@@ -285,14 +444,19 @@ $FastCollector = {
         $d.RamFree = $os.FreePhysicalMemory / 1MB
         $eng = Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine
         # Charge par carte graphique (identifiant LUID) : la plus chargee est retenue, sans additionner les cartes
-        $by3d = @{}; $byVid = @{}
+        $by3d = @{}; $byVid = @{}; $byPid = @{}
         foreach ($e in $eng) {
             if ($e.Name -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)') {
                 $l = $Matches[1]
-                if ($e.Name -like '*engtype_3D') { $by3d[$l] = [double]$by3d[$l] + $e.UtilizationPercentage }
+                if ($e.Name -like '*engtype_3D') {
+                    $by3d[$l] = [double]$by3d[$l] + $e.UtilizationPercentage
+                    # Charge graphique par programme : sert a reconnaitre le jeu automatiquement
+                    if ($e.Name -match '^pid_(\d+)_') { $byPid[$Matches[1]] = [double]$byPid[$Matches[1]] + $e.UtilizationPercentage }
+                }
                 elseif ($e.Name -like '*engtype_Video*') { $byVid[$l] = [double]$byVid[$l] + $e.UtilizationPercentage }
             }
         }
+        $d.GpuByPid = $byPid
         $d.GpuPct = [math]::Min([double]100, [double](@($by3d.Values) + 0 | Measure-Object -Maximum).Maximum)
         $d.GpuVideo = [math]::Min([double]100, [double](@($byVid.Values) + 0 | Measure-Object -Maximum).Maximum)
         $d.GpuCount = [math]::Max(1, $by3d.Count)
@@ -485,6 +649,33 @@ function Clear-Dns { ipconfig /flushdns | Out-Null; Log "Cache DNS vidé" }
 function Set-PerfPlan {
     $line = powercfg /list | Where-Object { $_ -match 'Performance|High performance|Hautes performances' } | Select-Object -First 1
     if ($line -match '([0-9a-fA-F-]{36})') { powercfg /setactive $Matches[1]; Log "Mode d'alimentation : Performance" }
+}
+function Get-Verified($url, $sha, $dest) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault   # TLS 1.3 si possible, sinon 1.2
+    Invoke-WebRequest $url -OutFile $dest -UseBasicParsing -Headers @{ 'User-Agent' = 'PCBoost' } -ErrorAction Stop
+    $h = (Get-FileHash $dest -Algorithm SHA256).Hash.ToLower()
+    if ($h -ne $sha.ToLower()) { Remove-Item $dest -Force; throw 'le fichier reçu ne correspond pas au fichier officiel' }
+}
+function Install-PresentMon {
+    # PresentMon 2.6.0 (Intel, licence MIT) : version fixee et empreinte verifiee
+    $url = 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe'
+    $sha = 'b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af'
+    Log 'Téléchargement du module FPS (PresentMon 2.6.0, 1 Mo)…'
+    try {
+        New-Item -ItemType Directory -Path (Split-Path $sync.FpsExe) -Force | Out-Null
+        Get-Verified $url $sha $sync.FpsExe
+        Log 'Module FPS installé. Les FPS s''affichent pendant le Mode Jeu, en mode administrateur.'
+    } catch { Log "Installation du module FPS impossible : $($_.Exception.Message)" }
+}
+function Get-UpdateFile {
+    # Mise a jour : l'empreinte publiee par GitHub doit correspondre au fichier telecharge
+    $dest = Join-Path $env:TEMP 'PCBoost-Setup-maj.exe'
+    try {
+        if (-not ($sync.UpdateDigest -match '^sha256:([0-9a-f]{64})$')) { throw 'empreinte de la mise à jour absente' }
+        Get-Verified $sync.UpdateUrl $Matches[1] $dest
+        $sync.UpdateFile = $dest
+        Log 'Mise à jour téléchargée et vérifiée.'
+    } catch { Log "Téléchargement de la mise à jour impossible : $($_.Exception.Message)" }
 }
 function Install-Lhm {
     # Version fixee et empreinte verifiee : seul ce fichier officiel est accepte
