@@ -112,23 +112,30 @@
       </Setter.Value></Setter>
     </Style>
     <Style x:Key="Nav" TargetType="Button">
-      <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Height" Value="40"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Height" Value="40"/><Setter Property="Margin" Value="0,1"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid>
-            <Border Name="b" Background="Transparent"/>
-            <Border Name="bar" Width="3" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Visibility="Hidden"/>
-            <ContentPresenter Margin="20,0,8,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+          <Grid Margin="10,0">
+            <Border Name="b" Background="Transparent" CornerRadius="6"/>
+            <Border Name="bar" Width="3" Height="18" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+            <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center">
+              <TextBlock Name="ic" Text="{TemplateBinding Uid}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="18" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+              <ContentPresenter VerticalAlignment="Center"/>
+            </StackPanel>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/></Trigger>
-            <Trigger Property="Tag" Value="sel"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/><Setter TargetName="bar" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/></Trigger>
+            <Trigger Property="Tag" Value="sel"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/><Setter TargetName="bar" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/><Setter TargetName="ic" Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="NavHeader" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="Opacity" Value="0.7"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Chip" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource Panel2}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
@@ -158,7 +165,7 @@
     <!-- ===== Barre du haut ===== -->
     <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
       <Grid Margin="20,0,16,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center">
           <TextBlock FontSize="16" FontWeight="Bold"><Run Text="PC" Foreground="{DynamicResource Fg}"/><Run Text=" BOOST" Foreground="{DynamicResource Accent}"/></TextBlock>
           <TextBlock Name="Model" Style="{StaticResource Sub}" Margin="0,1,0,0" FontSize="11"/>
@@ -180,20 +187,20 @@
 
     <!-- ===== Corps ===== -->
     <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <StackPanel Margin="0,16,0,0">
-          <TextBlock Style="{StaticResource Label}" Text="SURVEILLANCE" Margin="20,0,0,8"/>
-          <Button Name="NavDash" Style="{StaticResource Nav}" Content="Tableau de bord" Tag="sel"/>
-          <Button Name="NavMon" Style="{StaticResource Nav}" Content="Moniteur"/>
-          <Button Name="NavSensors" Style="{StaticResource Nav}" Content="Capteurs"/>
-          <TextBlock Style="{StaticResource Label}" Text="TESTS" Margin="20,16,0,8"/>
-          <Button Name="NavTests" Style="{StaticResource Nav}" Content="Tests et banc d'essai"/>
-          <TextBlock Style="{StaticResource Label}" Text="SYSTÈME" Margin="20,16,0,8"/>
-          <Button Name="NavOptim" Style="{StaticResource Nav}" Content="Optimisation"/>
-          <Button Name="NavProc" Style="{StaticResource Nav}" Content="Programmes"/>
-          <Button Name="NavSys" Style="{StaticResource Nav}" Content="Informations système"/>
-          <Button Name="NavSettings" Style="{StaticResource Nav}" Content="Paramètres"/>
+          <Grid Margin="24,4,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="SURVEILLANCE"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
+          <Button Name="NavDash" Uid="&#xEC4A;" Style="{StaticResource Nav}" Content="Tableau de bord" Tag="sel"/>
+          <Button Name="NavMon" Uid="&#xE9D9;" Style="{StaticResource Nav}" Content="Moniteur"/>
+          <Button Name="NavSensors" Uid="&#xE9CA;" Style="{StaticResource Nav}" Content="Capteurs"/>
+          <Grid Margin="24,18,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="TESTS"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
+          <Button Name="NavTests" Uid="&#xE950;" Style="{StaticResource Nav}" Content="Tests et banc d'essai"/>
+          <Grid Margin="24,18,18,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Style="{StaticResource NavHeader}" Text="SYSTÈME"/><Border Grid.Column="1" Height="1" Background="{DynamicResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/></Grid>
+          <Button Name="NavOptim" Uid="&#xE945;" Style="{StaticResource Nav}" Content="Optimisation"/>
+          <Button Name="NavProc" Uid="&#xF0E2;" Style="{StaticResource Nav}" Content="Programmes"/>
+          <Button Name="NavSys" Uid="&#xE7F4;" Style="{StaticResource Nav}" Content="Informations système"/>
+          <Button Name="NavSettings" Uid="&#xE713;" Style="{StaticResource Nav}" Content="Paramètres"/>
         </StackPanel>
       </Border>
 

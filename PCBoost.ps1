@@ -3,11 +3,23 @@
 # Fichiers : PCBoost.ps1 (cœur), PCBoost_pages.ps1 (pages), PCBoost_graphes.ps1 (graphiques),
 #            PCBoost_moteur.ps1 (capteurs et tests), PCBoost.xaml (mise en page), Capteurs\ (LibreHardwareMonitor)
 # Parametres (passes par PCBoost.exe) : -DataDir = dossier des reglages et journaux, -ExeDir = dossier de l'exe
-param([string]$DataDir = '', [string]$ExeDir = '')
+param([string]$DataDir = '', [string]$ExeDir = '', [switch]$Relance)
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $ErrorActionPreference = 'SilentlyContinue'
-$AppVersion = '4.0.0'
+
+# Une seule fenetre PC Boost a la fois : sinon, on ramene la fenetre deja ouverte au premier plan.
+# -Relance (passage en administrateur) attend que l'ancienne fenetre se ferme.
+$script:mutex = $null; $dejaOuvert = $false
+try {
+    $script:mutex = New-Object System.Threading.Mutex($false, 'Local\JulesLetay.PCBoost')
+    if (-not $script:mutex.WaitOne($(if ($Relance) { 10000 } else { 0 }))) { $dejaOuvert = $true }
+} catch [System.Threading.AbandonedMutexException] { } catch { $dejaOuvert = $true }
+if ($dejaOuvert) {
+    try { [void](New-Object -ComObject WScript.Shell).AppActivate('PC Boost') } catch { }
+    exit
+}
+$AppVersion = '4.1.0'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }
@@ -73,9 +85,17 @@ function Apply-Theme {
         $b.Freeze(); $win.Resources[$k] = $b.psobject.BaseObject
     }
     $script:redrawAll = $true; $script:forceSlow = $true
+    Set-TitleBar
 }
 Apply-Theme
 function Brush($key) { $win.Resources[$key] }
+function ConvertTo-ColorRef($hex) { $v = [Convert]::ToInt32($hex.TrimStart('#'), 16); (($v -band 0xFF) -shl 16) -bor ($v -band 0xFF00) -bor (($v -shr 16) -band 0xFF) }
+function Set-TitleBar {
+    $h = (New-Object System.Windows.Interop.WindowInteropHelper $win).Handle
+    if ($h -eq [IntPtr]::Zero) { return }
+    $t = $Themes[$script:themeName]
+    [PcbShell]::SetCaption($h, ($script:themeName -eq 'Dark'), (ConvertTo-ColorRef $t.Panel), (ConvertTo-ColorRef $t.Fg), (ConvertTo-ColorRef $t.Line))
+}
 function Level-Key($v, $warn, $crit, $normal) { if ($null -eq $v) { return $normal }; if ($v -ge $crit) { 'Danger' } elseif ($v -ge $warn) { 'Warning' } else { $normal } }
 
 # ---------------------------------------------------------------- Journal et formats
@@ -410,15 +430,21 @@ $timer.Add_Tick({
 $win.Topmost = [bool]$Settings.Topmost
 $win.Title = "PC Boost $AppVersion"
 foreach ($ico in (Join-Path $AppDir 'assets\logo.ico'), (Join-Path $AppDir 'logo.ico')) {
-    if (Test-Path $ico) { $win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$ico); break }
+    if (Test-Path $ico) {
+        # Chargement en memoire : le fichier n'est pas verrouille (mises a jour possibles pendant que l'app tourne)
+        $fs = [IO.File]::OpenRead($ico)
+        try { $win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create($fs, 'None', 'OnLoad') } finally { $fs.Close() }
+        break
+    }
 }
 $win.Add_SourceInitialized({
+        Set-TitleBar
         $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $win).Handle
         $exe = Join-Path $DataDir 'PCBoost.exe'
         if (Test-Path $exe) { [PcbShell]::SetWindowAppId($hwnd, $AppId, "`"$exe`"", "$exe,0", 'PC Boost') }
         else { [PcbShell]::SetWindowAppId($hwnd, $AppId, '', '', '') }
     })
-$win.Add_Closed({ Stop-AllTests; $sync.Run = $false; $timer.Stop() })
+$win.Add_Closed({ Stop-AllTests; $sync.Run = $false; $timer.Stop(); try { $script:mutex.ReleaseMutex() } catch { } })
 $timer.Start()
 Log-UI 'PC Boost prêt.'
 [void]$win.ShowDialog()

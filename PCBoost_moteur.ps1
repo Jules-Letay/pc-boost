@@ -229,6 +229,17 @@ public static class PcbShell {
 
     static readonly Guid AppModel = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
 
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+    // Barre de titre : mode sombre (20), couleur de fond (35), du texte (36) et de la bordure (34)
+    public static void SetCaption(IntPtr h, bool dark, int caption, int text, int border) {
+        try {
+            int d = dark ? 1 : 0;
+            DwmSetWindowAttribute(h, 20, ref d, 4);
+            DwmSetWindowAttribute(h, 35, ref caption, 4);
+            DwmSetWindowAttribute(h, 36, ref text, 4);
+            DwmSetWindowAttribute(h, 34, ref border, 4);
+        } catch { }
+    }
     public static void SetProcessAppId(string id) { try { SetCurrentProcessExplicitAppUserModelID(id); } catch { } }
 
     // Identifiant, commande de relance et icone utilises quand la fenetre est epinglee a la barre des taches

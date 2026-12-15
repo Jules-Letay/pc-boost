@@ -7,6 +7,8 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 $tmpData = Join-Path $env:TEMP 'pcboost_captures'
 $code = [IO.File]::ReadAllText((Join-Path $root 'PCBoost.ps1'), [Text.Encoding]::UTF8)
 $code = $code.Replace('$AppDir = Split-Path -Parent $AppPath', '$AppDir = "' + $root + '"; $DataDir = "' + $tmpData + '"')
+# Fenetre de capture independante de PC Boost s'il est deja ouvert
+$code = $code.Replace("'Local\JulesLetay.PCBoost'", "'Local\JulesLetay.PCBoost.Captures'")
 $hook = @'
 $script:steps = 0
 function Shot($name) {

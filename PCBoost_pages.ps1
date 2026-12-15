@@ -347,7 +347,7 @@ if ($IsAdmin) {
 } else { $ui.AdminTxt.Text = 'MODE STANDARD' }
 $ui.AdminBtn.Add_Click({
         try {
-            $args2 = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$AppPath`" -DataDir `"$DataDir`""
+            $args2 = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$AppPath`" -DataDir `"$DataDir`" -Relance"
             if ($ExeDir) { $args2 += " -ExeDir `"$ExeDir`"" }
             Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList $args2 -ErrorAction Stop
             $win.Close()

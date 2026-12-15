@@ -12,6 +12,13 @@ using System.Windows.Forms;
 
 static class Lanceur
 {
+    static bool Identiques(byte[] a, byte[] b)
+    {
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
     [STAThread]
     static int Main()
     {
@@ -26,11 +33,17 @@ static class Lanceur
             {
                 string dest = Path.Combine(app, name.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                byte[] contenu;
                 using (Stream src = asm.GetManifestResourceStream(name))
-                using (FileStream dst = File.Create(dest))
+                using (MemoryStream ms = new MemoryStream()) { src.CopyTo(ms); contenu = ms.ToArray(); }
+                // Fichier deja a jour : rien a faire. Fichier utilise par une autre fenetre PC Boost : on garde l'existant.
+                try
                 {
-                    src.CopyTo(dst);
+                    if (File.Exists(dest) && new FileInfo(dest).Length == contenu.Length && Identiques(File.ReadAllBytes(dest), contenu)) continue;
+                    File.WriteAllBytes(dest, contenu);
                 }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
 
             // Copie de l'exe dans le dossier de donnees : emplacement fixe pour le menu Demarrer et le demarrage automatique
