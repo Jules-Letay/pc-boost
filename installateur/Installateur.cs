@@ -50,7 +50,8 @@ static class Installation
     // Mise a jour : memes options que l'installation existante, sans poser de question
     public static void MettreAJour(Action<string, int> etape)
     {
-        bool capteurs = Directory.Exists(Path.Combine(Dossier, "Capteurs"));
+        // Capteurs deja choisis (dossier present) ou pilote PawnIO installe : on (re)installe les modules manquants
+        bool capteurs = Directory.Exists(Path.Combine(Dossier, "Capteurs")) || PawnIoInstalle();
         bool demarrage = Executer("schtasks.exe", "/Query /TN \"" + Tache + "\"") == 0;
         bool bureau = File.Exists(LnkBureau);
         Installer(capteurs, demarrage, bureau, etape);
@@ -177,12 +178,24 @@ static class Installation
     // ------------------------------------------------------------ Outils
     static void Telecharger(string url, string dest, string sha256)
     {
-        // Laisse Windows choisir la version de TLS la plus recente (1.3 si possible, sinon 1.2)
-        ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
-        using (WebClient wc = new WebClient()) { wc.Headers.Add("User-Agent", "PCBoost-Setup"); wc.DownloadFile(url, dest); }
+        // TLS 1.3 si Windows le permet, sinon TLS 1.2 (GitHub refuse les versions plus anciennes)
+        try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)12288 | SecurityProtocolType.Tls12; }
+        catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
+        try { TelechargerFichier(url, dest); }
+        catch (WebException)
+        {
+            // Certains Windows refusent TLS 1.3 en pratique : nouvel essai en TLS 1.2 seul
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            TelechargerFichier(url, dest);
+        }
         string h;
         using (SHA256 sha = SHA256.Create()) using (FileStream f = File.OpenRead(dest)) h = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
         if (h != sha256) throw new Exception("Le fichier téléchargé ne correspond pas au fichier officiel (" + Path.GetFileName(url) + "). Installation annulée par sécurité.");
+    }
+
+    static void TelechargerFichier(string url, string dest)
+    {
+        using (WebClient wc = new WebClient()) { wc.Headers.Add("User-Agent", "PCBoost-Setup"); wc.DownloadFile(url, dest); }
     }
 
     public static bool PawnIoInstalle()

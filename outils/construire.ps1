@@ -38,6 +38,7 @@ $exe = Get-Item 'dist\PCBoost.exe'
 # Installateur : contient PCBoost.exe et le logo, demande les droits administrateur
 @"
 using System.Reflection;
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: AssemblyTitle("Installation de PC Boost")]
 [assembly: AssemblyProduct("PC Boost")]
 [assembly: AssemblyCompany("Jules Letay")]
