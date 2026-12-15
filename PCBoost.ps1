@@ -22,7 +22,7 @@ if ($dejaOuvert) {
     try { [void](New-Object -ComObject WScript.Shell).AppActivate('PC Boost') } catch { }
     exit
 }
-$AppVersion = '5.0.0'
+$AppVersion = '5.0.1'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }

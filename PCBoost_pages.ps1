@@ -350,6 +350,8 @@ $ui.AdminBtn.Add_Click({
             $args2 = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$AppPath`" -DataDir `"$DataDir`" -Relance"
             if ($ExeDir) { $args2 += " -ExeDir `"$ExeDir`"" }
             Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList $args2 -ErrorAction Stop
+            # Quitter vraiment (et non se cacher pres de l'horloge) pour laisser la place a la fenetre administrateur
+            $script:quitting = $true
             $win.Close()
         } catch { Log-UI 'Passage en administrateur annulé' }
     })
