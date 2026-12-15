@@ -54,16 +54,22 @@ Sur un PC fixe, la carte « Batterie » du tableau de bord est remplacée par «
 
 ## Installation
 
-1. Télécharger **`PCBoost.exe`** depuis la page [Releases](../../releases).
-2. Le lancer. Au premier démarrage, Windows SmartScreen peut afficher un avertissement car l'exe n'est pas signé : cliquer sur « Informations complémentaires », puis « Exécuter quand même ».
+1. Télécharger **`PCBoost-Setup.exe`** depuis la page [Releases](../../releases).
+2. Le lancer et accepter la demande d'autorisation de Windows (une seule fois). Windows SmartScreen peut afficher un avertissement car l'installateur n'est pas signé : cliquer sur « Informations complémentaires », puis « Exécuter quand même ».
+3. Laisser les options cochées et cliquer sur **Installer**.
 
-Les réglages et les journaux sont enregistrés dans `%LOCALAPPDATA%\PC Boost`.
+L'installateur, en une fois :
+- installe PC Boost dans `%LOCALAPPDATA%\PC Boost` et crée les raccourcis (menu Démarrer, Bureau) ;
+- télécharge le module de capteurs [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) et le pilote [PawnIO](https://github.com/namazso/PawnIO.Setup) depuis leurs pages officielles, avec vérification de l'empreinte SHA-256 ;
+- règle PC Boost pour s'ouvrir à chaque démarrage, en mode administrateur sans demande de confirmation, pour que toutes les températures s'affichent.
 
-PC Boost apparaît ensuite dans la recherche Windows. Dans **Paramètres → Démarrage**, il peut s'ouvrir à chaque ouverture de session.
+Désinstallation : Paramètres Windows → Applications → PC Boost → Désinstaller.
 
-### Module de capteurs (facultatif, recommandé)
+**Version portable** : `PCBoost.exe` se lance sans installation (module de capteurs à installer depuis la page Paramètres de l'app).
 
-Pour les températures de toutes les marques, les ventilateurs et la carte mère :
+### Installer le module de capteurs plus tard
+
+Si l'option n'a pas été cochée à l'installation :
 
 1. Dans PC Boost, page **Paramètres → Module de capteurs**, cliquer sur « Installer le module de capteurs ». Le fichier officiel de [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 est téléchargé et vérifié (empreinte SHA-256).
 2. Pour le processeur et la carte mère : cliquer sur « Télécharger le pilote PawnIO », installer `PawnIO_setup.exe`.
@@ -79,7 +85,7 @@ Aucun outil à installer : le compilateur C# fourni avec Windows suffit.
 powershell -STA -ExecutionPolicy Bypass -File outils\construire.ps1
 ```
 
-L'exe est créé dans `dist\PCBoost.exe`. Le logo se régénère avec `outils\creer-logo.ps1`.
+Le script crée `dist\PCBoost.exe` (l'application) et `dist\PCBoost-Setup.exe` (l'installateur, source dans `installateur/`). Le logo se régénère avec `outils\creer-logo.ps1`.
 
 ## Organisation du code
 

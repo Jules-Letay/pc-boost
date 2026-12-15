@@ -483,7 +483,7 @@ function Install-Lhm {
     $zip = Join-Path $env:TEMP 'pcboost_lhm.zip'
     Log 'Téléchargement du module de capteurs (LibreHardwareMonitor 0.9.6, 6 Mo)…'
     try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault   # TLS 1.3 si possible, sinon 1.2
         Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
         $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
         if ($h -ne $sha) { Log 'Le fichier reçu ne correspond pas au fichier officiel : installation annulée.'; return }

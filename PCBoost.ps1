@@ -7,7 +7,7 @@ param([string]$DataDir = '', [string]$ExeDir = '')
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $ErrorActionPreference = 'SilentlyContinue'
-$AppVersion = '3.2.0'
+$AppVersion = '4.0.0'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }

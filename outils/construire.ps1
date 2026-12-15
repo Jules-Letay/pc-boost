@@ -34,3 +34,21 @@ $res = $files | ForEach-Object { "/resource:$_,$($_.Replace('\', '/'))" }
 if ($LASTEXITCODE -ne 0) { throw "Échec de la compilation ($LASTEXITCODE)" }
 $exe = Get-Item 'dist\PCBoost.exe'
 "PCBoost.exe $version construit : {0:N0} Ko" -f ($exe.Length / 1KB)
+
+# Installateur : contient PCBoost.exe et le logo, demande les droits administrateur
+@"
+using System.Reflection;
+[assembly: AssemblyTitle("Installation de PC Boost")]
+[assembly: AssemblyProduct("PC Boost")]
+[assembly: AssemblyCompany("Jules Letay")]
+[assembly: AssemblyDescription("Installation de PC Boost")]
+[assembly: AssemblyVersion("$version.0")]
+[assembly: AssemblyFileVersion("$version.0")]
+"@ | Set-Content 'obj\VersionSetup.cs' -Encoding UTF8
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `
+    /win32icon:assets\logo.ico /win32manifest:installateur\setup.manifest /out:dist\PCBoost-Setup.exe `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+    '/resource:dist\PCBoost.exe,PCBoost.exe' '/resource:assets\logo.ico,logo.ico' '/resource:assets\logo.png,logo.png' `
+    installateur\Installateur.cs obj\VersionSetup.cs
+if ($LASTEXITCODE -ne 0) { throw "Échec de la compilation de l'installateur ($LASTEXITCODE)" }
+"PCBoost-Setup.exe $version construit : {0:N0} Ko" -f ((Get-Item 'dist\PCBoost-Setup.exe').Length / 1KB)
