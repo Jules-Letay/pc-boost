@@ -403,6 +403,61 @@ foreach ($b in $ui.AlertRamPanel.Children) { $b.Add_Click({ param($sender) Selec
 $ui.ChkTopmost.Add_Click({ $Settings.Topmost = [bool]$ui.ChkTopmost.IsChecked; $win.Topmost = $Settings.Topmost; Save-Settings })
 $ui.BtnOpenApp.Add_Click({ Start-Process explorer.exe $DataDir })
 
+# ================================================================ Menu Demarrer et demarrage automatique
+$StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'PC Boost.lnk'
+$MenuLnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'PC Boost.lnk'
+$TaskName = 'PC Boost'
+function Get-ExeTarget {
+    foreach ($p in @((Join-Path $DataDir 'PCBoost.exe'), $(if ($ExeDir) { Join-Path $ExeDir 'PCBoost.exe' }))) { if ($p -and (Test-Path $p)) { return $p } }
+    return $null
+}
+function New-Shortcut($path, $target) {
+    $ws = New-Object -ComObject WScript.Shell
+    $l = $ws.CreateShortcut($path); $l.TargetPath = $target; $l.WorkingDirectory = (Split-Path $target)
+    $l.IconLocation = "$target,0"; $l.Description = 'Surveillance, tests et optimisation du PC'; $l.Save()
+}
+function Get-ShortcutTarget($path) { if (Test-Path $path) { (New-Object -ComObject WScript.Shell).CreateShortcut($path).TargetPath } }
+$ExeTarget = Get-ExeTarget
+# Raccourci du menu Demarrer (recherche Windows) cree ou corrige automatiquement
+if ($ExeTarget -and (Get-ShortcutTarget $MenuLnk) -ne $ExeTarget) { New-Shortcut $MenuLnk $ExeTarget }
+
+function Refresh-StartupUi {
+    $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    $script:startupLoading = $true
+    $ui.ChkStartup.IsChecked = ((Test-Path $StartupLnk) -or [bool]$task)
+    $ui.ChkStartupAdmin.IsChecked = [bool]$task
+    $ui.ChkStartupAdmin.IsEnabled = [bool]$ui.ChkStartup.IsChecked
+    $script:startupLoading = $false
+    $ui.StartupNote.Text = if (-not $ExeTarget) { 'Disponible avec PCBoost.exe uniquement.' }
+    elseif ($task) { 'PC Boost s''ouvre en mode administrateur à chaque ouverture de session, sans demande de confirmation.' }
+    elseif (Test-Path $StartupLnk) { 'PC Boost s''ouvre en mode standard à chaque ouverture de session.' }
+    else { 'PC Boost ne s''ouvre pas automatiquement.' }
+}
+function Set-Startup([bool]$on, [bool]$admin) {
+    if (-not $ExeTarget) { Refresh-StartupUi; return }
+    $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    if (($task -or $admin) -and -not $IsAdmin) {
+        [void][System.Windows.MessageBox]::Show('Ce réglage nécessite le mode administrateur. Cliquer d''abord sur « Passer en administrateur » en haut à droite.', 'PC Boost')
+        Refresh-StartupUi; return
+    }
+    Remove-Item $StartupLnk -Force -ErrorAction SilentlyContinue
+    if ($task) { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
+    if ($on -and $admin) {
+        $act = New-ScheduledTaskAction -Execute $ExeTarget
+        $trg = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+        $prc = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trg -Principal $prc -Settings $set -Description 'Ouvre PC Boost à l''ouverture de session' | Out-Null
+        Log-UI 'Démarrage automatique activé (mode administrateur)'
+    } elseif ($on) { New-Shortcut $StartupLnk $ExeTarget; Log-UI 'Démarrage automatique activé' }
+    else { Log-UI 'Démarrage automatique désactivé' }
+    Refresh-StartupUi
+}
+$script:startupLoading = $false
+$ui.ChkStartup.Add_Click({ if (-not $script:startupLoading) { Set-Startup ([bool]$ui.ChkStartup.IsChecked) ([bool]$ui.ChkStartupAdmin.IsChecked) } })
+$ui.ChkStartupAdmin.Add_Click({ if (-not $script:startupLoading) { Set-Startup ([bool]$ui.ChkStartup.IsChecked) ([bool]$ui.ChkStartupAdmin.IsChecked) } })
+Refresh-StartupUi
+
 # ================================================================ Mise a jour lente des pages (toutes les 2 s)
 function Update-SlowPages($f, $sl, $s, $lhm, $refT) {
     Load-DiskDrives $sl.Disks

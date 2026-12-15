@@ -1,6 +1,7 @@
 // PC Boost - lanceur .exe
 // Contient tous les fichiers de l'application (scripts, mise en page, logo) en ressources.
-// Au demarrage : les extrait dans %LOCALAPPDATA%\PC Boost\app, puis lance PCBoost.ps1 sans fenetre de console.
+// Au demarrage : se copie dans %LOCALAPPDATA%\PC Boost\PCBoost.exe, extrait les fichiers dans
+// %LOCALAPPDATA%\PC Boost\app, puis lance PCBoost.ps1 sans fenetre de console.
 // Compile par outils\construire.ps1 avec le compilateur C# fourni par Windows.
 
 using System;
@@ -30,6 +31,13 @@ static class Lanceur
                 {
                     src.CopyTo(dst);
                 }
+            }
+
+            // Copie de l'exe dans le dossier de donnees : emplacement fixe pour le menu Demarrer et le demarrage automatique
+            string installed = Path.Combine(data, "PCBoost.exe");
+            if (!string.Equals(Path.GetFullPath(asm.Location), Path.GetFullPath(installed), StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Copy(asm.Location, installed, true); } catch { }
             }
 
             string exeDir = Path.GetDirectoryName(asm.Location).TrimEnd('\\');

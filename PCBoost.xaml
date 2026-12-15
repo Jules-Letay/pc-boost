@@ -633,6 +633,12 @@
               <CheckBox Name="ChkTopmost" Content="Toujours au premier plan"/>
               <Button Name="BtnOpenApp" Style="{StaticResource Secondary}" Content="Ouvrir le dossier de l'application" HorizontalAlignment="Left" Margin="0,10,0,0"/>
             </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="DÉMARRAGE" Margin="0,0,0,6"/>
+              <CheckBox Name="ChkStartup" Content="Ouvrir PC Boost à l'ouverture de la session Windows"/>
+              <CheckBox Name="ChkStartupAdmin" Content="En mode administrateur (affiche la température du processeur)" Margin="26,5,20,5"/>
+              <TextBlock Name="StartupNote" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
+            </StackPanel></Border>
           </StackPanel>
         </ScrollViewer>
       </Grid>
