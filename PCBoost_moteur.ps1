@@ -524,16 +524,39 @@ function Start-Action([string]$Code) {
 $LhmCollector = {
     $ErrorActionPreference = 'SilentlyContinue'
     $sync.Lhm = @{ State = 'loading' }
-    try {
-        [void][Reflection.Assembly]::LoadFrom((Join-Path $sync.LhmDir 'LibreHardwareMonitorLib.dll'))
-        $c = New-Object LibreHardwareMonitor.Hardware.Computer
-        $c.IsCpuEnabled = $true; $c.IsGpuEnabled = $true
-        $c.IsMotherboardEnabled = $sync.IsAdmin; $c.IsControllerEnabled = $sync.IsAdmin
-        $c.Open()
-        while ($sync.Run) {
+    # Journal du module de capteurs (remis a zero a chaque ouverture de PC Boost)
+    $journal = Join-Path $sync.DataDir 'Journaux\capteurs-journal.txt'
+    New-Item -ItemType Directory -Path (Split-Path $journal) -Force | Out-Null
+    Set-Content $journal "PC Boost - module de capteurs - $(Get-Date) - administrateur : $($sync.IsAdmin)" -Encoding UTF8
+    $script:nbErreurs = 0
+    function Journal($m) { if ($script:nbErreurs -lt 50) { Add-Content $journal "$(Get-Date -Format HH:mm:ss) $m" -Encoding UTF8 } }
+    try { [void][Reflection.Assembly]::LoadFrom((Join-Path $sync.LhmDir 'LibreHardwareMonitorLib.dll')) }
+    catch { Journal "Chargement impossible : $($_.Exception.Message)"; $sync.Lhm = @{ State = 'error'; Error = "$($_.Exception.Message)" }; return }
+
+    # Ouverture avec nouvelles tentatives : une erreur passagere au demarrage ne doit pas tout bloquer
+    $c = $null
+    for ($essai = 1; $essai -le 5 -and $sync.Run -and -not $c; $essai++) {
+        try {
+            $x = New-Object LibreHardwareMonitor.Hardware.Computer
+            $x.IsCpuEnabled = $true; $x.IsGpuEnabled = $true
+            $x.IsMotherboardEnabled = $sync.IsAdmin; $x.IsControllerEnabled = $sync.IsAdmin
+            $x.Open(); $c = $x
+            Journal ("Ouvert (essai $essai) : " + ((@($c.Hardware) | ForEach-Object { "[$($_.HardwareType)] $($_.Name)" }) -join ', '))
+        } catch {
+            $script:nbErreurs++; Journal "Ouverture, essai $essai : $($_.Exception.Message)"
+            Start-Sleep -Seconds 3
+        }
+    }
+    if (-not $c) { $sync.Lhm = @{ State = 'error'; Error = 'Le module de capteurs ne répond pas (voir Journaux\capteurs-journal.txt).' }; return }
+
+    $tour = 0
+    while ($sync.Run) {
+        $tour++
+        try {
             $d = @{ State = 'ok'; CpuTemp = $null; CpuPower = $null; CoreMax = $null; Gpus = @(); Fans = @(); Board = @() }
             foreach ($top in $c.Hardware) {
-                $top.Update(); foreach ($sub in $top.SubHardware) { $sub.Update() }
+                try { $top.Update(); foreach ($sub in $top.SubHardware) { $sub.Update() } }
+                catch { $script:nbErreurs++; Journal "Lecture de $($top.Name) : $($_.Exception.Message)"; continue }
                 $type = "$($top.HardwareType)"
                 if ($type -eq 'Cpu') {
                     $temps = @($top.Sensors | Where-Object { "$($_.SensorType)" -eq 'Temperature' -and $_.Value -gt 0 -and $_.Value -lt 130 })
@@ -570,10 +593,18 @@ $LhmCollector = {
                 }
             }
             $sync.Lhm = $d
-            Start-Sleep -Milliseconds 1000
-        }
-        $c.Close()
-    } catch { $sync.Lhm = @{ State = 'error'; Error = "$($_.Exception.Message)" } }
+            if ($tour -eq 5) {
+                Journal ("Après 5 s : processeur {0} °C, {1} W, {2} carte(s) graphique(s), {3} ventilateur(s)" -f $d.CpuTemp, $d.CpuPower, @($d.Gpus).Count, @($d.Fans).Count)
+                if ($null -eq $d.CpuTemp) {
+                    foreach ($h in @($c.Hardware | Where-Object { "$($_.HardwareType)" -eq 'Cpu' })) {
+                        Journal ("Capteurs du processeur : " + ((@($h.Sensors) | Where-Object { "$($_.SensorType)" -eq 'Temperature' } | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '))
+                    }
+                }
+            }
+        } catch { $script:nbErreurs++; Journal "Tour $tour : $($_.Exception.Message)" }
+        Start-Sleep -Milliseconds 1000
+    }
+    try { $c.Close() } catch { }
 }
 
 function Start-Collector($code) {

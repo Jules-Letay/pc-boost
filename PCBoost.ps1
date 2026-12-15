@@ -19,7 +19,7 @@ if ($dejaOuvert) {
     try { [void](New-Object -ComObject WScript.Shell).AppActivate('PC Boost') } catch { }
     exit
 }
-$AppVersion = '4.2.0'
+$AppVersion = '4.2.1'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }
@@ -311,7 +311,7 @@ function Update-UI {
             $mx = $Sensors['cpu.temp']; $ui.GaugeTempSub.Text = $(if ($mx -and $mx.N) { "max {0:N1} °C" -f $mx.Max } else { '' })
         } else {
             Set-Gauge $GTemp $null 105 'N/D' '' 'S2'
-            $ui.GaugeTempSub.Text = $(if (-not $IsAdmin) { 'Passer en administrateur pour l''afficher' } else { 'Capteur indisponible' })
+            $ui.GaugeTempSub.Text = $(if (-not $IsAdmin) { 'Passer en administrateur pour l''afficher' } elseif ($script:lhmAvailable -and (-not $lhm -or $lhm.State -eq 'loading')) { 'Démarrage des capteurs…' } else { 'Capteur indisponible' })
         }
         # Carte graphique : charge et temperature (1 decimale), point chaud et puissance si disponibles
         Set-Gauge $GGpu $f.GpuPct 100 ("{0:N0}" -f $f.GpuPct) '%' (Level-Key $f.GpuPct 95 99 'S3')
