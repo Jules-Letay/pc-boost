@@ -235,7 +235,22 @@
             </UniformGrid>
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <Border Style="{StaticResource Card}"><StackPanel>
+              <Border Name="CardFans" Style="{StaticResource Card}" Visibility="Collapsed"><StackPanel>
+                <TextBlock Style="{StaticResource Label}" Text="VENTILATEURS ET CONSOMMATION"/>
+                <ItemsControl Name="FanList" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,3">
+                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,90,0"/>
+                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Fg}" HorizontalAlignment="Right"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Name="FanNote" Style="{StaticResource Sub}" Margin="0,6,0,0"/>
+                <Canvas Name="ChartFanPow" Height="60" ClipToBounds="True" Margin="0,10,0,0"/>
+              </StackPanel></Border>
+              <Border Name="CardBat" Style="{StaticResource Card}"><StackPanel>
                 <TextBlock Style="{StaticResource Label}" Text="BATTERIE"/>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                   <TextBlock Name="BatBig" Style="{StaticResource Value}" Text="--"/>
@@ -632,6 +647,15 @@
               <TextBlock Style="{StaticResource Label}" Text="FENÊTRE" Margin="0,0,0,6"/>
               <CheckBox Name="ChkTopmost" Content="Toujours au premier plan"/>
               <Button Name="BtnOpenApp" Style="{StaticResource Secondary}" Content="Ouvrir le dossier de l'application" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="MODULE DE CAPTEURS" Margin="0,0,0,6"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="Le module LibreHardwareMonitor (gratuit, open source) lit les températures du processeur et des cartes graphiques de toutes marques (Intel, AMD, NVIDIA), les ventilateurs et la carte mère. Le pilote PawnIO est nécessaire pour le processeur et la carte mère."/>
+              <TextBlock Name="LhmState" Style="{StaticResource Body}" Margin="0,0,0,10"/>
+              <WrapPanel>
+                <Button Name="BtnLhmInstall" Style="{StaticResource Secondary}" Content="Installer le module de capteurs (6 Mo)"/>
+                <Button Name="BtnPawnIO" Style="{StaticResource Secondary}" Content="Télécharger le pilote PawnIO"/>
+              </WrapPanel>
             </StackPanel></Border>
             <Border Style="{StaticResource Card}"><StackPanel>
               <TextBlock Style="{StaticResource Label}" Text="DÉMARRAGE" Margin="0,0,0,6"/>

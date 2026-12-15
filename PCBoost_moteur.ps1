@@ -201,6 +201,61 @@ public static class PcbBench {
 '@
 }
 
+# ---------------------------------------------------------------- Identite de l'application dans la barre des taches
+# Sans cela, Windows regroupe la fenetre avec PowerShell et affiche son icone.
+if (-not ('PcbShell' -as [type])) {
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class PcbShell {
+    [DllImport("shell32.dll")] static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropertyKey { public Guid fmtid; public uint pid; public PropertyKey(Guid g, uint p) { fmtid = g; pid = p; } }
+
+    [StructLayout(LayoutKind.Explicit, Size = 16)]
+    struct PropVariant { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+        int GetCount(out uint c);
+        int GetAt(uint i, out PropertyKey k);
+        int GetValue(ref PropertyKey k, out PropVariant v);
+        int SetValue(ref PropertyKey k, ref PropVariant v);
+        int Commit();
+    }
+
+    static readonly Guid AppModel = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+
+    public static void SetProcessAppId(string id) { try { SetCurrentProcessExplicitAppUserModelID(id); } catch { } }
+
+    // Identifiant, commande de relance et icone utilises quand la fenetre est epinglee a la barre des taches
+    public static void SetWindowAppId(IntPtr hwnd, string id, string relaunchCmd, string iconRes, string name) {
+        try {
+            Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+            IPropertyStore store;
+            if (SHGetPropertyStoreForWindow(hwnd, ref iid, out store) != 0 || store == null) return;
+            Set(store, 5, id);
+            if (!string.IsNullOrEmpty(relaunchCmd)) {
+                Set(store, 2, relaunchCmd);
+                Set(store, 3, iconRes);
+                Set(store, 4, name);
+            }
+            store.Commit();
+            Marshal.ReleaseComObject(store);
+        } catch { }
+    }
+    static void Set(IPropertyStore store, uint pid, string value) {
+        PropertyKey k = new PropertyKey(AppModel, pid);
+        PropVariant v = new PropVariant(); v.vt = 31; v.p = Marshal.StringToCoTaskMemUni(value);
+        try { store.SetValue(ref k, ref v); } finally { Marshal.FreeCoTaskMem(v.p); }
+    }
+}
+'@
+}
+
 # ---------------------------------------------------------------- Collecte rapide (chaque seconde)
 $FastCollector = {
     $ErrorActionPreference = 'SilentlyContinue'
@@ -218,8 +273,18 @@ $FastCollector = {
         $d.RamTotal = $os.TotalVisibleMemorySize / 1MB
         $d.RamFree = $os.FreePhysicalMemory / 1MB
         $eng = Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine
-        $d.GpuPct = [math]::Min(100, [double]($eng | Where-Object Name -like '*engtype_3D' | Measure-Object UtilizationPercentage -Sum).Sum)
-        $d.GpuVideo = [math]::Min(100, [double]($eng | Where-Object Name -like '*engtype_Video*' | Measure-Object UtilizationPercentage -Sum).Sum)
+        # Charge par carte graphique (identifiant LUID) : la plus chargee est retenue, sans additionner les cartes
+        $by3d = @{}; $byVid = @{}
+        foreach ($e in $eng) {
+            if ($e.Name -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)') {
+                $l = $Matches[1]
+                if ($e.Name -like '*engtype_3D') { $by3d[$l] = [double]$by3d[$l] + $e.UtilizationPercentage }
+                elseif ($e.Name -like '*engtype_Video*') { $byVid[$l] = [double]$byVid[$l] + $e.UtilizationPercentage }
+            }
+        }
+        $d.GpuPct = [math]::Min([double]100, [double](@($by3d.Values) + 0 | Measure-Object -Maximum).Maximum)
+        $d.GpuVideo = [math]::Min([double]100, [double](@($byVid.Values) + 0 | Measure-Object -Maximum).Maximum)
+        $d.GpuCount = [math]::Max(1, $by3d.Count)
         $d.GpuTemp = $null
         if ($adl) { $t = [PcbAdl]::Read(8); if ($t -gt 0 -and $t -lt 150) { $d.GpuTemp = [double]$t } }
         $bs = Get-CimInstance -Namespace root\wmi -ClassName BatteryStatus | Select-Object -First 1
@@ -247,11 +312,21 @@ $SlowCollector = {
     $s.CpuName = ($cpu.Name -replace '\s+', ' ').Trim()
     $s.Cores = $cpu.NumberOfCores; $s.Threads = $cpu.NumberOfLogicalProcessors; $s.MaxMHz = $cpu.MaxClockSpeed
     $s.L2 = $cpu.L2CacheSize; $s.L3 = $cpu.L3CacheSize
-    $gpu = Get-CimInstance Win32_VideoController | Select-Object -First 1
-    $s.GpuName = $gpu.Name; $s.GpuDriver = $gpu.DriverVersion
-    $s.Screen = "$($gpu.CurrentHorizontalResolution) x $($gpu.CurrentVerticalResolution) à $($gpu.CurrentRefreshRate) Hz"
+    # Toutes les cartes graphiques (PC fixe avec carte dediee + puce integree, etc.)
+    $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Meta' })
+    $s.Gpus = @($gpus | ForEach-Object { "$($_.Name) · pilote $($_.DriverVersion)" })
+    $main = $gpus | Where-Object { $_.CurrentHorizontalResolution } | Select-Object -First 1
+    if (-not $main) { $main = $gpus | Select-Object -First 1 }
+    $s.GpuName = ($gpus | ForEach-Object Name) -join ' + '; $s.GpuDriver = $main.DriverVersion
+    $s.Screen = "$($main.CurrentHorizontalResolution) x $($main.CurrentVerticalResolution) à $($main.CurrentRefreshRate) Hz"
     $cs = Get-CimInstance Win32_ComputerSystem
     $s.Model = "$($cs.Manufacturer) $($cs.Model)"
+    $board = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
+    $s.Board = ("$($board.Manufacturer) $($board.Product)").Trim()
+    # Type de PC : portable si boitier portable ou batterie presente
+    $chassis = @((Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1).ChassisTypes)
+    $hasBat = [bool](Get-CimInstance Win32_Battery | Select-Object -First 1)
+    $s.IsLaptop = $hasBat -or (@($chassis | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 }).Count -gt 0)
     $s.Bios = "$((Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion)"
     $os = Get-CimInstance Win32_OperatingSystem
     $s.Windows = "$($os.Caption) (build $($os.BuildNumber))"
@@ -400,6 +475,25 @@ function Set-PerfPlan {
     $line = powercfg /list | Where-Object { $_ -match 'Performance|High performance|Hautes performances' } | Select-Object -First 1
     if ($line -match '([0-9a-fA-F-]{36})') { powercfg /setactive $Matches[1]; Log "Mode d'alimentation : Performance" }
 }
+function Install-Lhm {
+    # Version fixee et empreinte verifiee : seul ce fichier officiel est accepte
+    $url = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
+    $sha = '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001'
+    $dest = Join-Path $sync.DataDir 'Capteurs'
+    $zip = Join-Path $env:TEMP 'pcboost_lhm.zip'
+    Log 'Téléchargement du module de capteurs (LibreHardwareMonitor 0.9.6, 6 Mo)…'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+        $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($h -ne $sha) { Log 'Le fichier reçu ne correspond pas au fichier officiel : installation annulée.'; return }
+        New-Item -ItemType Directory -Path $dest -Force | Out-Null
+        Expand-Archive $zip -DestinationPath $dest -Force
+        Log "Module de capteurs installé dans $dest. Redémarrer PC Boost pour l'utiliser."
+        $sync.LhmInstalled = $true
+    } catch { Log "Téléchargement impossible : $($_.Exception.Message)" }
+    finally { Remove-Item $zip -Force -ErrorAction SilentlyContinue }
+}
 '@
 
 function Start-Action([string]$Code) {
@@ -412,30 +506,58 @@ function Start-Action([string]$Code) {
     [void]$ps.BeginInvoke()
 }
 
-# ---------------------------------------------------------------- Capteurs du processeur via LibreHardwareMonitor (mode administrateur + pilote PawnIO)
+# ---------------------------------------------------------------- Capteurs toutes marques via LibreHardwareMonitor
+# Processeur Intel / AMD (temperature, puissance), cartes graphiques NVIDIA / AMD / Intel (temperature, charge,
+# puissance, ventilateur), carte mere (temperatures, ventilateurs). Processeur et carte mere : mode administrateur
+# et pilote PawnIO. Cartes graphiques : fonctionne aussi en mode standard.
 $LhmCollector = {
     $ErrorActionPreference = 'SilentlyContinue'
-    $st = @{ State = 'loading' }
-    $sync.Lhm = $st
+    $sync.Lhm = @{ State = 'loading' }
     try {
         [void][Reflection.Assembly]::LoadFrom((Join-Path $sync.LhmDir 'LibreHardwareMonitorLib.dll'))
         $c = New-Object LibreHardwareMonitor.Hardware.Computer
-        $c.IsCpuEnabled = $true
+        $c.IsCpuEnabled = $true; $c.IsGpuEnabled = $true
+        $c.IsMotherboardEnabled = $sync.IsAdmin; $c.IsControllerEnabled = $sync.IsAdmin
         $c.Open()
-        $cpu = $c.Hardware | Where-Object { "$($_.HardwareType)" -eq 'Cpu' } | Select-Object -First 1
-        if (-not $cpu) { $sync.Lhm = @{ State = 'nocpu' }; return }
         while ($sync.Run) {
-            $cpu.Update()
-            $d = @{ State = 'ok'; CpuTemp = $null; CpuPower = $null; CoreMax = $null }
-            foreach ($s in $cpu.Sensors) {
-                $v = $s.Value
-                if ($null -eq $v) { continue }
-                $t = "$($s.SensorType)"
-                if ($t -eq 'Temperature' -and $s.Name -match 'Tctl|Tdie|Package') { if ($v -gt 0 -and ($null -eq $d.CpuTemp -or $v -gt $d.CpuTemp)) { $d.CpuTemp = [double]$v } }
-                elseif ($t -eq 'Power' -and $s.Name -eq 'Package' -and $v -gt 0) { $d.CpuPower = [double]$v }
-                elseif ($t -eq 'Clock' -and $s.Name -match '^Core #\d+$' -and $v -gt 0) { if ($null -eq $d.CoreMax -or $v -gt $d.CoreMax) { $d.CoreMax = [double]$v } }
+            $d = @{ State = 'ok'; CpuTemp = $null; CpuPower = $null; CoreMax = $null; Gpus = @(); Fans = @(); Board = @() }
+            foreach ($top in $c.Hardware) {
+                $top.Update(); foreach ($sub in $top.SubHardware) { $sub.Update() }
+                $type = "$($top.HardwareType)"
+                if ($type -eq 'Cpu') {
+                    $temps = @($top.Sensors | Where-Object { "$($_.SensorType)" -eq 'Temperature' -and $_.Value -gt 0 -and $_.Value -lt 130 })
+                    $main = @($temps | Where-Object { $_.Name -match 'Tctl|Tdie|Package|Core Max' })
+                    if (-not $main.Count) { $main = $temps }
+                    if ($main.Count) { $d.CpuTemp = [double]($main | Measure-Object Value -Maximum).Maximum }
+                    $pw = $top.Sensors | Where-Object { "$($_.SensorType)" -eq 'Power' -and $_.Name -match '^(CPU )?Package$' -and $_.Value -gt 0 } | Select-Object -First 1
+                    if ($pw) { $d.CpuPower = [double]$pw.Value }
+                    $ck = @($top.Sensors | Where-Object { "$($_.SensorType)" -eq 'Clock' -and $_.Name -match '^(CPU )?Core #\d+$' -and $_.Value -gt 0 })
+                    if ($ck.Count) { $d.CoreMax = [double]($ck | Measure-Object Value -Maximum).Maximum }
+                }
+                elseif ($type -like 'Gpu*') {
+                    $g = @{ Name = "$($top.Name)" -replace '\s*\(TM\)|\(R\)', ''; Temp = $null; Hot = $null; Load = $null; Power = $null; Fan = $null }
+                    foreach ($s in $top.Sensors) {
+                        $v = $s.Value; if ($null -eq $v -or $v -le 0) { continue }
+                        switch ("$($s.SensorType)") {
+                            'Temperature' { if ($s.Name -match 'Hot ?Spot|Junction') { $g.Hot = [double]$v } elseif ($null -eq $g.Temp -and $v -lt 130) { $g.Temp = [double]$v } }
+                            'Load' { if ($s.Name -match 'GPU Core|D3D 3D') { if ($null -eq $g.Load -or $v -gt $g.Load) { $g.Load = [double]$v } } }
+                            'Power' { if ($null -eq $g.Power -or $v -gt $g.Power) { $g.Power = [double]$v } }
+                            'Fan' { $g.Fan = [double]$v }
+                        }
+                    }
+                    $d.Gpus += , $g
+                }
+                else {
+                    foreach ($h in @($top) + @($top.SubHardware)) {
+                        foreach ($s in $h.Sensors) {
+                            $v = $s.Value; if ($null -eq $v -or $v -le 0) { continue }
+                            $t = "$($s.SensorType)"
+                            if ($t -eq 'Fan') { $d.Fans += , @{ Name = "$($s.Name)"; Rpm = [double]$v } }
+                            elseif ($t -eq 'Temperature' -and $v -lt 120 -and $type -in 'Motherboard', 'SuperIO', 'EmbeddedController') { $d.Board += , @{ Name = "$($s.Name)"; Temp = [double]$v } }
+                        }
+                    }
+                }
             }
-            if ($null -eq $d.CpuTemp) { $d.State = 'nodriver' }
             $sync.Lhm = $d
             Start-Sleep -Milliseconds 1000
         }

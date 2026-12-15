@@ -361,13 +361,16 @@ function Build-SysInfo {
     $rows = New-Object 'System.Collections.Generic.List[object]'
     $H = { param($t) $rows.Add([pscustomobject]@{ K = $t.ToUpper(); V = ''; Weight = 'Bold'; KColor = (Brush 'Accent'); Pad = '0,16,0,6' }) }
     $R = { param($k, $v) if ($v) { $rows.Add([pscustomobject]@{ K = $k; V = "$v"; Weight = 'Normal'; KColor = (Brush 'Muted'); Pad = '0,3,0,3' }) } }
-    & $H 'Ordinateur'; & $R 'Modèle' $s.Model; & $R 'Système' $s.Windows; & $R 'Version du BIOS' $s.Bios
+    & $H 'Ordinateur'; & $R 'Modèle' $s.Model; & $R 'Type' $(if ($s.IsLaptop) { 'PC portable' } else { 'PC fixe' })
+    & $R 'Carte mère' $s.Board; & $R 'Système' $s.Windows; & $R 'Version du BIOS' $s.Bios
     if ($sl) { & $R 'Allumé depuis' ("{0} j {1} h {2:D2} min" -f $sl.Uptime.Days, $sl.Uptime.Hours, $sl.Uptime.Minutes) }
     & $H 'Processeur'; & $R 'Modèle' $s.CpuName; & $R 'Cœurs / threads' "$($s.Cores) / $($s.Threads)"; & $R 'Fréquence de base' "$($s.MaxMHz) MHz"
     if ($s.L3) { & $R 'Mémoire cache' ("L2 {0:N0} Ko · L3 {1:N0} Mo" -f $s.L2, ($s.L3 / 1024)) }
     & $H 'Mémoire'; & $R 'Barrettes' $s.RamModules; & $R 'Emplacements' $s.RamSlots
     if ($f) { & $R 'Utilisable par Windows' ("{0:N1} Go (le reste est réservé à la puce graphique)" -f $f.RamTotal) }
-    & $H 'Carte graphique'; & $R 'Modèle' $s.GpuName; & $R 'Pilote' $s.GpuDriver; & $R 'Écran' $s.Screen
+    & $H 'Carte graphique'
+    $gn = 0; foreach ($g in @($s.Gpus)) { $gn++; & $R $(if (@($s.Gpus).Count -gt 1) { "Carte $gn" } else { 'Modèle' }) $g }
+    & $R 'Écran principal' $s.Screen
     if ($sl) {
         & $H 'Stockage'
         foreach ($dk in $sl.Disks) {
@@ -402,6 +405,20 @@ foreach ($b in $ui.AlertTempPanel.Children) { $b.Add_Click({ param($sender) Sele
 foreach ($b in $ui.AlertRamPanel.Children) { $b.Add_Click({ param($sender) Select-Seg $ui.AlertRamPanel $sender; $Settings.AlertRam = Get-SegValue $ui.AlertRamPanel; Save-Settings }) }
 $ui.ChkTopmost.Add_Click({ $Settings.Topmost = [bool]$ui.ChkTopmost.IsChecked; $win.Topmost = $Settings.Topmost; Save-Settings })
 $ui.BtnOpenApp.Add_Click({ Start-Process explorer.exe $DataDir })
+
+# ================================================================ Module de capteurs (LibreHardwareMonitor) et pilote PawnIO
+function Refresh-LhmUi {
+    $pawn = [bool](Get-CimInstance Win32_SystemDriver -Filter "Name='PawnIO'")
+    $ui.LhmState.Text = ("Module : {0}`nPilote PawnIO : {1}" -f $(if ($script:lhmAvailable) { "installé ($($sync.LhmDir))" } elseif ($sync.LhmInstalled) { 'installé, redémarrer PC Boost pour l''utiliser' } else { 'non installé' }), $(if ($pawn) { 'installé' } else { 'non installé' }))
+    $ui.BtnLhmInstall.Visibility = $(if ($script:lhmAvailable -or $sync.LhmInstalled) { 'Collapsed' } else { 'Visible' })
+    $ui.BtnPawnIO.Visibility = $(if ($pawn) { 'Collapsed' } else { 'Visible' })
+}
+$ui.BtnLhmInstall.Add_Click({
+        $r = [System.Windows.MessageBox]::Show("Télécharger LibreHardwareMonitor 0.9.6 (6 Mo) depuis sa page GitHub officielle et l'installer dans :`n$DataDir\Capteurs ?", 'PC Boost', 'YesNo', 'Question')
+        if ($r -eq 'Yes') { $ui.NavOptim.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent))); Start-Action 'Install-Lhm' }
+    })
+$ui.BtnPawnIO.Add_Click({ Start-Process 'https://github.com/namazso/PawnIO.Setup/releases/latest'; Log-UI 'Page de téléchargement de PawnIO ouverte : lancer PawnIO_setup.exe puis redémarrer PC Boost' })
+Refresh-LhmUi
 
 # ================================================================ Menu Demarrer et demarrage automatique
 $StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'PC Boost.lnk'
@@ -462,14 +479,17 @@ Refresh-StartupUi
 function Update-SlowPages($f, $sl, $s, $lhm, $refT) {
     Load-DiskDrives $sl.Disks
     $note = @()
-    if ($lhm -and $lhm.State -eq 'ok') { $note += 'Processeur : lu directement sur son capteur (Tctl/Tdie) grâce à LibreHardwareMonitor et au pilote PawnIO.' }
+    $lhmOk = ($lhm -and $lhm.State -eq 'ok')
+    if ($lhmOk -and $null -ne $lhm.CpuTemp) { $note += 'Processeur : lu directement sur son capteur grâce à LibreHardwareMonitor et au pilote PawnIO.' }
     elseif ($sl.TempSrc) { $note += "Processeur : lu via $($sl.TempSrc)." }
-    elseif (-not $script:lhmAvailable) { $note += 'Processeur : Windows ne transmet pas ce capteur sur ce modèle. Le dossier « Capteurs » (LibreHardwareMonitor) est introuvable.' }
+    elseif (-not $script:lhmAvailable) { $note += 'Processeur : Windows ne transmet pas ce capteur sur ce modèle. Installer le module de capteurs depuis la page Paramètres.' }
     elseif (-not $sync.IsAdmin) { $note += 'Processeur : cliquer sur « Passer en administrateur » (en haut à droite) pour afficher la température du processeur.' }
-    elseif ($lhm -and $lhm.State -eq 'nodriver') { $note += 'Processeur : le capteur est trouvé mais ne répond pas. Installer le pilote PawnIO (PawnIO_setup.exe), puis relancer PC Boost.' }
     elseif ($lhm -and $lhm.State -eq 'error') { $note += "Processeur : erreur de lecture ($($lhm.Error))." }
+    elseif ($lhmOk) { $note += 'Processeur : le capteur ne répond pas. Installer le pilote PawnIO (bouton dans Paramètres), puis relancer PC Boost.' }
     else { $note += 'Processeur : lecture du capteur en cours…' }
-    if ($null -ne $f.GpuTemp) { $note += 'Puce graphique : lue directement dans le pilote AMD Radeon.' }
+    if ($null -ne $f.GpuTemp) { $note += 'Puce graphique AMD : lue directement dans le pilote AMD Radeon.' }
+    if ($lhmOk -and @($lhm.Gpus).Count) { $note += 'Cartes graphiques : ' + ((@($lhm.Gpus) | ForEach-Object { $_.Name }) -join ', ') + ' (LibreHardwareMonitor).' }
+    if ($lhmOk -and $sync.IsAdmin) { $note += ("Carte mère : {0} capteur(s) de température, {1} ventilateur(s) détecté(s)." -f @($lhm.Board).Count, @($lhm.Fans).Count) }
     if (-not $sync.IsAdmin) { $note += 'Disques : la température des disques s''affiche en mode administrateur.' }
     $ui.TempNote.Text = $note -join "`n`n"
 
@@ -490,4 +510,5 @@ function Update-SlowPages($f, $sl, $s, $lhm, $refT) {
         if ($selName) { $ui.ProcList.SelectedItem = $sl.Procs | Where-Object Name -eq $selName | Select-Object -First 1 }
     }
     if ($ui.PageSys.Visibility -eq 'Visible' -or -not $script:sysRows) { Build-SysInfo }
+    if ($ui.PageSettings.Visibility -eq 'Visible') { Refresh-LhmUi }
 }

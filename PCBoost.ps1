@@ -7,7 +7,7 @@ param([string]$DataDir = '', [string]$ExeDir = '')
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $ErrorActionPreference = 'SilentlyContinue'
-$AppVersion = '3.1.1'
+$AppVersion = '3.2.0'
 $AppPath = $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $AppPath
 if (-not $DataDir) { $DataDir = $AppDir }
@@ -21,6 +21,9 @@ $sync = [hashtable]::Synchronized(@{
     Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
 })
 . (Join-Path $AppDir 'PCBoost_moteur.ps1')
+# Identite propre dans la barre des taches (logo PC Boost au lieu de PowerShell)
+$AppId = 'JulesLetay.PCBoost'
+[PcbShell]::SetProcessAppId($AppId)
 
 # Lecture des capteurs lancee tout de suite, pendant la construction de la fenetre
 Start-Collector $FastCollector
@@ -29,7 +32,9 @@ Start-Collector $SlowCollector
 $sync.LhmDir = @($ExeDir, $DataDir, $AppDir) | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'Capteurs' } |
     Where-Object { Test-Path (Join-Path $_ 'LibreHardwareMonitorLib.dll') } | Select-Object -First 1
 $script:lhmAvailable = [bool]$sync.LhmDir -and [Environment]::Is64BitProcess
-if ($script:lhmAvailable -and $IsAdmin) { Start-Collector $LhmCollector }
+$sync.DataDir = $DataDir
+# Cartes graphiques lisibles en mode standard ; processeur et carte mere en mode administrateur
+if ($script:lhmAvailable) { Start-Collector $LhmCollector }
 
 # ---------------------------------------------------------------- Parametres
 $Settings = @{ Theme = 'Sombre'; AlertTemp = 85; AlertRam = 90; Topmost = $false; Monitor = @('cpu.load', 'cpu.temp', 'gpu.temp', 'ram.pct', 'cpu.freq', 'bat.pow') }
@@ -103,12 +108,27 @@ $CPow = New-Chart $ui.ChartPow @(@{ Key = 'p'; Name = 'W'; Brush = 'Accent'; Uni
 $CTCpu = New-Chart $ui.GTCpu @(@{ Key = 'v'; Name = ''; Brush = 'S1'; Unit = '' }) 0 100 $false
 $CTFreq = New-Chart $ui.GTFreq @(@{ Key = 'v'; Name = ''; Brush = 'S3'; Unit = '' }) 0 2500 $true
 $CTTemp = New-Chart $ui.GTTemp @(@{ Key = 'v'; Name = ''; Brush = 'S2'; Unit = '' }) 30 100 $false
-$Charts = @($CLoad, $CTemp, $CPow, $CTCpu, $CTFreq, $CTTemp)
+$CFanPow = New-Chart $ui.ChartFanPow @(@{ Key = 'p'; Name = 'W'; Brush = 'Accent'; Unit = ' W' }) 0 50 $true
+$Charts = @($CLoad, $CTemp, $CPow, $CTCpu, $CTFreq, $CTTemp, $CFanPow)
+
+# Carte « Ventilateurs et consommation » (PC fixe, sans batterie)
+function Update-FanCard($lhm, $lhmOk, $cpuP, $gpus, $sysPow) {
+    $rows = @()
+    if ($null -ne $cpuP) { $rows += [pscustomobject]@{ Name = 'Processeur'; Value = ("{0:N1} W" -f $cpuP) } }
+    foreach ($g in $gpus) { if ($null -ne $g.Power) { $rows += [pscustomobject]@{ Name = $g.Name; Value = ("{0:N1} W" -f $g.Power) } } }
+    foreach ($g in $gpus) { if ($null -ne $g.Fan) { $rows += [pscustomobject]@{ Name = "Ventilateur $($g.Name)"; Value = ("{0:N0} tr/min" -f $g.Fan) } } }
+    if ($lhmOk) { foreach ($fan in $lhm.Fans) { $rows += [pscustomobject]@{ Name = $fan.Name; Value = ("{0:N0} tr/min" -f $fan.Rpm) } } }
+    $ui.FanList.ItemsSource = $rows
+    $ui.FanNote.Text = if (-not $script:lhmAvailable) { 'Installer le module de capteurs (page Paramètres) pour voir les ventilateurs et la consommation.' }
+    elseif (-not $IsAdmin) { 'Passer en administrateur pour voir les ventilateurs de la carte mère et la puissance du processeur.' }
+    elseif (-not $rows.Count) { 'Aucun ventilateur ni capteur de puissance détecté sur ce PC.' }
+    elseif ($null -ne $sysPow) { "Total mesuré : {0:N0} W" -f $sysPow } else { '' }
+}
 $GCpu = New-Gauge $ui.GaugeCpu; $GTemp = New-Gauge $ui.GaugeTemp; $GRam = New-Gauge $ui.GaugeRam; $GGpu = New-Gauge $ui.GaugeGpu
 
 # ---------------------------------------------------------------- Capteurs (min / max / moyenne / historique)
 $Sensors = [ordered]@{}
-$GroupOrder = 'Processeur', 'Mémoire', 'Carte graphique', 'Batterie', 'Stockage', 'Réseau'
+$GroupOrder = 'Processeur', 'Mémoire', 'Carte graphique', 'Ventilateurs', 'Carte mère', 'Batterie', 'Stockage', 'Réseau'
 function Set-Sensor($key, $group, $name, $unit, $val, [int]$dec) {
     if ($null -eq $val) { return }
     $s = $Sensors[$key]
@@ -232,10 +252,18 @@ function Update-UI {
     $newFast = $f.Seq -ne $script:lastFast
     $newSlow = $sl -and (($sl.Seq -ne $script:lastSlow) -or $script:forceSlow)
 
-    $lhm = $sync.Lhm
-    $cpuT = if ($lhm -and $lhm.State -eq 'ok') { $lhm.CpuTemp } elseif ($sl) { $sl.CpuTemp } else { $null }
-    $cpuP = if ($lhm -and $lhm.State -eq 'ok') { $lhm.CpuPower } else { $null }
-    $gpuT = $f.GpuTemp; if ($null -eq $gpuT -and $sl) { $gpuT = $sl.LhmGpuTemp }
+    $lhm = $sync.Lhm; $lhmOk = ($lhm -and $lhm.State -eq 'ok')
+    $cpuT = $null; if ($lhmOk) { $cpuT = $lhm.CpuTemp }; if ($null -eq $cpuT -and $sl) { $cpuT = $sl.CpuTemp }
+    $cpuP = if ($lhmOk) { $lhm.CpuPower } else { $null }
+    $lhmGpus = if ($lhmOk) { @($lhm.Gpus) } else { @() }
+    # Temperature graphique : pilote AMD, sinon LibreHardwareMonitor (NVIDIA, Intel, AMD), la plus chaude
+    $gpuT = $f.GpuTemp
+    foreach ($g in $lhmGpus) { if ($null -ne $g.Temp -and ($null -eq $gpuT -or $g.Temp -gt $gpuT)) { $gpuT = $g.Temp } }
+    if ($null -eq $gpuT -and $sl) { $gpuT = $sl.LhmGpuTemp }
+    # Puissance mesuree : processeur + cartes graphiques (PC fixe), sinon decharge de la batterie
+    $sysPow = $null
+    if ($null -ne $cpuP) { $sysPow = $cpuP }
+    foreach ($g in $lhmGpus) { if ($null -ne $g.Power) { $sysPow = [double]$sysPow + $g.Power } }
     if ($null -ne $cpuT) { $refT = $cpuT; $refLabel = 'processeur' } else { $refT = $gpuT; $refLabel = 'puce graphique' }
     $script:refT = $refT; $script:refLabel = $refLabel
 
@@ -250,7 +278,7 @@ function Update-UI {
         $ui.ChipGpu.Text = "{0,3:N0} %" -f $f.GpuPct
         $ui.ChipGpuT.Text = $(if ($null -ne $gpuT) { "{0:N0} °C" -f $gpuT } else { 'N/D' })
         $ui.ChipRam.Text = "{0:N0} %" -f $ramPct
-        $ui.ChipPow.Text = $(if ($null -ne $cpuP) { "{0:N1} W" -f $cpuP } elseif ($null -ne $pow) { "{0:N1} W" -f $pow } else { 'secteur' })
+        $ui.ChipPow.Text = $(if ($null -ne $pow) { "{0:N1} W" -f $pow } elseif ($null -ne $sysPow) { "{0:N1} W" -f $sysPow } elseif ($f.HasBat) { 'secteur' } else { 'N/D' })
         $ui.ChipCpuT.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, (Level-Key $cpuT 80 90 'Fg'))
         $ui.ChipGpuT.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, (Level-Key $gpuT 80 90 'Fg'))
 
@@ -273,18 +301,37 @@ function Update-UI {
             elseif ($f.BatOnline) { $ui.BatState.Text = 'sur secteur'; $ui.BatLine1.Text = 'Alimenté par le chargeur'; $ui.BatLine2.Text = '' }
             else { $ui.BatState.Text = 'sur batterie'; $ui.BatLine1.Text = "Consommation du PC : {0:N1} W" -f $pow; $ui.BatLine2.Text = "Autonomie estimée : " + (Fmt-Dur ($f.BatRem / [math]::Max(1, $f.BatDis))) }
         } else { $ui.BatBig.Text = '--'; $ui.BatState.Text = 'aucune batterie' }
+        # PC fixe : la carte Batterie est remplacee par Ventilateurs et consommation
+        $ui.CardBat.Visibility = $(if ($f.HasBat) { 'Visible' } else { 'Collapsed' })
+        $ui.CardFans.Visibility = $(if ($f.HasBat) { 'Collapsed' } else { 'Visible' })
+        if (-not $f.HasBat) { Update-FanCard $lhm $lhmOk $cpuP $lhmGpus $sysPow }
 
         # Graphiques
         Push-Chart $CLoad 'cpu' $f.CpuPct; Push-Chart $CLoad 'gpu' $f.GpuPct; Push-Chart $CLoad 'ram' $ramPct
         Push-Chart $CTemp 'cpu' $cpuT; Push-Chart $CTemp 'gpu' $gpuT
-        if ($null -ne $pow) { Push-Chart $CPow 'p' $pow }
+        if ($null -ne $pow) { Push-Chart $CPow 'p' $pow } elseif ($null -ne $sysPow) { Push-Chart $CPow 'p' $sysPow; Push-Chart $CFanPow 'p' $sysPow }
 
         # Capteurs
         Set-Sensor 'cpu.load' 'Processeur' 'Utilisation' '%' $f.CpuPct 0
         Set-Sensor 'cpu.freq' 'Processeur' 'Fréquence effective' 'MHz' $f.CpuMHz 0
         Set-Sensor 'cpu.temp' 'Processeur' 'Température (Tctl/Tdie)' '°C' $cpuT 1
         Set-Sensor 'cpu.power' 'Processeur' 'Puissance' 'W' $cpuP 1
-        if ($lhm -and $lhm.State -eq 'ok') { Set-Sensor 'cpu.coremax' 'Processeur' 'Fréquence du cœur le plus rapide' 'MHz' $lhm.CoreMax 0 }
+        if ($lhmOk) { Set-Sensor 'cpu.coremax' 'Processeur' 'Fréquence du cœur le plus rapide' 'MHz' $lhm.CoreMax 0 }
+        # Cartes graphiques, ventilateurs et carte mere (LibreHardwareMonitor)
+        $gi = 0
+        foreach ($g in $lhmGpus) {
+            $n = $g.Name; $gi++
+            Set-Sensor "lgpu.$gi.temp" 'Carte graphique' "$n · température" '°C' $g.Temp 0
+            Set-Sensor "lgpu.$gi.hot" 'Carte graphique' "$n · point chaud" '°C' $g.Hot 0
+            Set-Sensor "lgpu.$gi.load" 'Carte graphique' "$n · charge" '%' $g.Load 0
+            Set-Sensor "lgpu.$gi.pow" 'Carte graphique' "$n · puissance" 'W' $g.Power 1
+            Set-Sensor "lgpu.$gi.fan" 'Ventilateurs' "$n" 'tr/min' $g.Fan 0
+        }
+        if ($lhmOk) {
+            foreach ($fan in $lhm.Fans) { Set-Sensor "fan.$($fan.Name)" 'Ventilateurs' $fan.Name 'tr/min' $fan.Rpm 0 }
+            foreach ($bt in $lhm.Board) { Set-Sensor "board.$($bt.Name)" 'Carte mère' $bt.Name '°C' $bt.Temp 0 }
+        }
+        if (-not $f.HasBat) { Set-Sensor 'sys.pow' 'Processeur' 'Puissance processeur + cartes graphiques' 'W' $sysPow 1 }
         Set-Sensor 'ram.used' 'Mémoire' 'Utilisée' 'Go' $ramUsed 2
         Set-Sensor 'ram.pct' 'Mémoire' 'Utilisation' '%' $ramPct 0
         Set-Sensor 'ram.free' 'Mémoire' 'Disponible' 'Go' $f.RamFree 2
@@ -365,6 +412,12 @@ $win.Title = "PC Boost $AppVersion"
 foreach ($ico in (Join-Path $AppDir 'assets\logo.ico'), (Join-Path $AppDir 'logo.ico')) {
     if (Test-Path $ico) { $win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$ico); break }
 }
+$win.Add_SourceInitialized({
+        $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $win).Handle
+        $exe = Join-Path $DataDir 'PCBoost.exe'
+        if (Test-Path $exe) { [PcbShell]::SetWindowAppId($hwnd, $AppId, "`"$exe`"", "$exe,0", 'PC Boost') }
+        else { [PcbShell]::SetWindowAppId($hwnd, $AppId, '', '', '') }
+    })
 $win.Add_Closed({ Stop-AllTests; $sync.Run = $false; $timer.Stop() })
 $timer.Start()
 Log-UI 'PC Boost prêt.'

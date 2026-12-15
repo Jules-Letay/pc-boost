@@ -36,6 +36,22 @@
 |---|---|---|
 | ![Moniteur](assets/captures/moniteur.png) | ![Test de stabilité](assets/captures/test-stabilite.png) | ![Thème clair](assets/captures/theme-clair.png) |
 
+## Compatibilité
+
+Windows 10 et 11 en 64 bits, PC portables et PC fixes, toutes marques.
+
+| | Sans module | Avec le module de capteurs |
+|---|---|---|
+| Charge processeur, mémoire, disques, réseau, tests | Oui | Oui |
+| Charge des cartes graphiques (chaque carte séparément) | Oui | Oui |
+| Température processeur Intel / AMD | Selon le PC | Oui (mode administrateur + PawnIO) |
+| Température cartes graphiques AMD | Oui | Oui |
+| Température, puissance et ventilateur des cartes NVIDIA / Intel | Non | Oui |
+| Ventilateurs et températures de la carte mère (PC fixe) | Non | Oui (mode administrateur + PawnIO) |
+| Batterie (PC portable) | Oui | Oui |
+
+Sur un PC fixe, la carte « Batterie » du tableau de bord est remplacée par « Ventilateurs et consommation ».
+
 ## Installation
 
 1. Télécharger **`PCBoost.exe`** depuis la page [Releases](../../releases).
@@ -43,13 +59,15 @@
 
 Les réglages et les journaux sont enregistrés dans `%LOCALAPPDATA%\PC Boost`.
 
-### Température du processeur (facultatif)
+PC Boost apparaît ensuite dans la recherche Windows. Dans **Paramètres → Démarrage**, il peut s'ouvrir à chaque ouverture de session.
 
-Sur beaucoup de PC portables, Windows ne transmet pas la température du processeur. Pour l'afficher :
+### Module de capteurs (facultatif, recommandé)
 
-1. Télécharger [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) (`LibreHardwareMonitor.zip`) et le décompresser dans un dossier `Capteurs`, à côté de `PCBoost.exe` ou dans `%LOCALAPPDATA%\PC Boost\Capteurs`.
-2. Installer le pilote [PawnIO](https://github.com/namazso/PawnIO.Setup/releases) (`PawnIO_setup.exe`).
-3. Dans PC Boost, cliquer sur « Passer en administrateur ».
+Pour les températures de toutes les marques, les ventilateurs et la carte mère :
+
+1. Dans PC Boost, page **Paramètres → Module de capteurs**, cliquer sur « Installer le module de capteurs ». Le fichier officiel de [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 est téléchargé et vérifié (empreinte SHA-256).
+2. Pour le processeur et la carte mère : cliquer sur « Télécharger le pilote PawnIO », installer `PawnIO_setup.exe`.
+3. Redémarrer PC Boost et cliquer sur « Passer en administrateur ».
 
 La température de la puce graphique AMD Radeon est lue directement dans le pilote AMD, sans rien installer.
 
